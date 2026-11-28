@@ -2,11 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>GTN Inspection Report Scanner</title>
+<title>Inspection Report Scanner</title>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 
 <style>
 *{
@@ -18,31 +20,25 @@ body{
     padding:15px;
     background:#f2f4f7;
     font-family:Arial,sans-serif;
-    color:#222;
 }
 
 .container{
-    max-width:1000px;
+    max-width:900px;
     margin:auto;
 }
 
 h1{
     text-align:center;
-    margin:8px 0 5px;
-}
-
-.subtitle{
-    text-align:center;
-    color:#666;
-    margin-bottom:18px;
+    margin:5px 0 15px;
+    font-size:24px;
 }
 
 .card{
-    background:#fff;
+    background:white;
     padding:15px;
     border-radius:12px;
+    box-shadow:0 2px 8px rgba(0,0,0,.12);
     margin-bottom:15px;
-    box-shadow:0 2px 8px rgba(0,0,0,.08);
 }
 
 input[type=file]{
@@ -50,150 +46,98 @@ input[type=file]{
     padding:12px;
     border:1px solid #ccc;
     border-radius:8px;
+    background:#fff;
 }
 
 button{
     width:100%;
-    padding:13px;
+    padding:14px;
     margin-top:10px;
-    border:0;
+    border:none;
     border-radius:8px;
     font-size:16px;
+    font-weight:bold;
     cursor:pointer;
 }
 
-.scan{
+#scanBtn{
     background:#1976d2;
-    color:#fff;
+    color:white;
 }
 
-.clear{
-    background:#777;
-    color:#fff;
+#clearBtn{
+    background:#555;
+    color:white;
 }
 
-.status{
+button:disabled{
+    background:#aaa !important;
+}
+
+#status{
     margin-top:12px;
-    padding:10px;
+    padding:12px;
     background:#eef3f8;
     border-radius:8px;
+    min-height:45px;
     font-size:14px;
 }
 
-.file-item{
-    padding:8px;
-    border-bottom:1px solid #eee;
-    font-size:14px;
-}
-
-.progress{
-    width:100%;
-    height:8px;
-    background:#ddd;
-    border-radius:5px;
-    overflow:hidden;
+.progressBox{
     margin-top:10px;
+    height:12px;
+    background:#ddd;
+    border-radius:10px;
+    overflow:hidden;
 }
 
-.progress-bar{
+#progress{
     width:0%;
     height:100%;
     background:#1976d2;
 }
 
 .result{
+    background:white;
     margin-top:15px;
-}
-
-.page-box{
-    background:#fff;
-    border-radius:12px;
     padding:12px;
-    margin-bottom:20px;
-    box-shadow:0 2px 8px rgba(0,0,0,.08);
+    border-radius:10px;
+    box-shadow:0 2px 7px rgba(0,0,0,.1);
 }
 
-.page-title{
-    font-size:18px;
-    font-weight:bold;
-    margin-bottom:10px;
-}
-
-.canvas-wrap{
-    width:100%;
-    overflow:auto;
-    background:#ddd;
-    border-radius:8px;
-}
-
-canvas{
-    display:block;
+.result img{
     max-width:100%;
-    height:auto;
-}
-
-.summary{
-    margin-top:10px;
-    padding:12px;
     border-radius:8px;
-    background:#eef3f8;
-}
-
-.fail-item{
-    padding:10px;
-    background:#fff0f0;
-    border-left:5px solid #d32f2f;
-    margin-top:8px;
-    border-radius:5px;
-}
-
-.warn-item{
-    padding:10px;
-    background:#fff8e1;
-    border-left:5px solid #f9a825;
-    margin-top:8px;
-    border-radius:5px;
-}
-
-.pass-item{
-    padding:10px;
-    background:#e8f5e9;
-    border-left:5px solid #2e7d32;
-    margin-top:8px;
-    border-radius:5px;
-}
-
-.no-fail{
-    padding:15px;
-    background:#e8f5e9;
-    border-left:5px solid #2e7d32;
-    border-radius:6px;
-}
-
-.legend{
-    display:flex;
-    gap:8px;
-    flex-wrap:wrap;
     margin-top:10px;
 }
 
-.legend span{
-    padding:6px 10px;
-    border-radius:5px;
-    font-size:13px;
-    background:#eee;
+.pass{
+    color:green;
+    font-weight:bold;
 }
 
-.blue-key{
-    border-left:4px solid #1565c0;
+.fail{
+    color:red;
+    font-weight:bold;
 }
 
-.red-key{
-    border-left:4px solid #d32f2f;
+.verify{
+    color:#d99000;
+    font-weight:bold;
 }
 
-.yellow-key{
-    border-left:4px solid #f9a825;
+pre{
+    white-space:pre-wrap;
+    word-break:break-word;
+    background:#f5f5f5;
+    padding:10px;
+    border-radius:8px;
+    font-size:12px;
+}
+
+.small{
+    font-size:12px;
+    color:#666;
 }
 </style>
 </head>
@@ -204,400 +148,710 @@ canvas{
 
 <h1>Inspection Report Scanner</h1>
 
-<div class="subtitle">
-GTN Engineering • Blue Ink Measurement Checker
-</div>
-
 <div class="card">
 
 <input
     type="file"
     id="fileInput"
+    accept=".jpg,.jpeg,.png,.pdf"
     multiple
-    accept=".pdf,.jpg,.jpeg,.png">
+>
 
-<button class="scan" onclick="startScan()">
-    SCAN REPORTS
+<button
+    id="scanBtn"
+    type="button"
+    onclick="startScan()"
+>
+SCAN REPORTS
 </button>
 
-<button class="clear" onclick="clearAll()">
-    CLEAR
+<button
+    id="clearBtn"
+    type="button"
+    onclick="clearAll()"
+>
+CLEAR
 </button>
 
-<div class="legend">
-    <span class="blue-key">🔵 Blue = Operator value</span>
-    <span class="red-key">🔴 Red = FAIL</span>
-    <span class="yellow-key">🟡 Yellow = VERIFY</span>
+<div id="status">
+Select inspection report files.
 </div>
 
-<div id="status" class="status">
-    Select PDF / JPG / PNG inspection reports.
+<div class="progressBox">
+    <div id="progress"></div>
 </div>
-
-<div class="progress">
-    <div id="progressBar" class="progress-bar"></div>
-</div>
-
-<div id="fileList"></div>
 
 </div>
 
-<div id="result" class="result"></div>
+<div id="results"></div>
 
 </div>
 
+<script>
 
-<script type="module">
+(function(){
 
-import * as pdfjsLib from
-"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs";
+"use strict";
 
-pdfjsLib.GlobalWorkerOptions.workerSrc =
-"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs";
+var fileInput = document.getElementById("fileInput");
+var scanBtn = document.getElementById("scanBtn");
+var clearBtn = document.getElementById("clearBtn");
+var statusBox = document.getElementById("status");
+var progressBar = document.getElementById("progress");
+var resultsBox = document.getElementById("results");
 
-
-const fileInput =
-document.getElementById("fileInput");
-
-const statusBox =
-document.getElementById("status");
-
-const resultBox =
-document.getElementById("result");
-
-const fileList =
-document.getElementById("fileList");
-
-const progressBar =
-document.getElementById("progressBar");
+var files = [];
 
 
-/* =====================================================
-   BASIC HELPERS
-===================================================== */
+// PDF worker
+if(window.pdfjsLib){
+
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+}
+
+
+// --------------------------------------------------
+// STATUS
+// --------------------------------------------------
 
 function setStatus(text){
-    statusBox.textContent = text;
+
+    statusBox.innerText = text;
+
 }
+
+
+// --------------------------------------------------
+// PROGRESS
+// --------------------------------------------------
 
 function setProgress(value){
-    progressBar.style.width =
-        Math.max(0,Math.min(100,value)) + "%";
-}
 
-function escapeHTML(text){
-    return String(text || "")
-        .replace(/&/g,"&amp;")
-        .replace(/</g,"&lt;")
-        .replace(/>/g,"&gt;")
-        .replace(/"/g,"&quot;")
-        .replace(/'/g,"&#039;");
+    value = Math.max(0, Math.min(100, value));
+
+    progressBar.style.width = value + "%";
+
 }
 
 
-/* =====================================================
-   FILE LIST
-===================================================== */
+// --------------------------------------------------
+// FILE SELECT
+// --------------------------------------------------
 
-fileInput.addEventListener("change",()=>{
+fileInput.addEventListener("change", function(){
 
-    fileList.innerHTML="";
+    files = Array.from(fileInput.files || []);
 
-    const files =
-        Array.from(fileInput.files);
+    if(files.length === 0){
 
-    files.forEach((file,index)=>{
+        setStatus("No file selected.");
 
-        const div =
-            document.createElement("div");
+        return;
+    }
 
-        div.className="file-item";
-
-        div.textContent =
-            `${index+1}. ${file.name}`;
-
-        fileList.appendChild(div);
-
-    });
-
-    setStatus(
-        files.length +
-        " file(s) selected."
-    );
+    setStatus(files.length + " file(s) selected. Ready to scan.");
 
 });
 
 
-/* =====================================================
-   NUMBER CLEANING
-===================================================== */
+// --------------------------------------------------
+// IMAGE LOAD
+// --------------------------------------------------
 
-function cleanNumber(text){
+function loadImage(file){
 
-    if(!text) return null;
+    return new Promise(function(resolve,reject){
 
-    let s =
-        String(text)
-        .replace(/,/g,"")
-        .replace(/[Oo]/g,"0")
-        .replace(/[IiLl]/g,"1")
-        .replace(/[Ss]/g,"5")
-        .replace(/[Bb]/g,"8")
-        .replace(/[Gg]/g,"6")
-        .replace(/[Zz]/g,"2")
-        .replace(/[^\d.\-+]/g,"");
+        var url = URL.createObjectURL(file);
 
-    if(!s) return null;
+        var img = new Image();
 
-    const n =
-        parseFloat(s);
+        img.onload = function(){
 
-    return Number.isFinite(n)
-        ? n
-        : null;
+            URL.revokeObjectURL(url);
+
+            resolve(img);
+
+        };
+
+        img.onerror = function(){
+
+            URL.revokeObjectURL(url);
+
+            reject(new Error("Image could not be loaded."));
+
+        };
+
+        img.src = url;
+
+    });
+
 }
 
 
-function extractNumbers(text){
+// --------------------------------------------------
+// IMAGE TO CANVAS
+// --------------------------------------------------
 
-    if(!text) return [];
+async function imageToCanvas(file){
 
-    const matches =
-        text.match(/[-+]?\d+(?:\.\d+)?/g);
+    var img = await loadImage(file);
 
-    if(!matches) return [];
+    var maxWidth = 2200;
 
-    return matches
-        .map(x=>parseFloat(x))
-        .filter(Number.isFinite);
+    var scale = 1;
+
+    if(img.width > maxWidth){
+
+        scale = maxWidth / img.width;
+
+    }
+
+    var canvas = document.createElement("canvas");
+
+    canvas.width = Math.round(img.width * scale);
+
+    canvas.height = Math.round(img.height * scale);
+
+    var ctx = canvas.getContext("2d");
+
+    ctx.drawImage(
+        img,
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+    return canvas;
+
 }
 
 
-/* =====================================================
-   OCR WORD HELPERS
-===================================================== */
+// --------------------------------------------------
+// PDF TO CANVAS
+// --------------------------------------------------
 
-function wordText(w){
-    return (w.text || "").trim();
-}
+async function pdfToCanvases(file){
 
-function centerX(w){
-    return (
-        Number(w.bbox?.x0 || 0) +
-        Number(w.bbox?.x1 || 0)
-    ) / 2;
-}
+    if(!window.pdfjsLib){
 
-function centerY(w){
-    return (
-        Number(w.bbox?.y0 || 0) +
-        Number(w.bbox?.y1 || 0)
-    ) / 2;
-}
+        throw new Error("PDF engine not loaded.");
 
-function numericWord(w){
+    }
 
-    const t =
-        wordText(w);
+    var buffer = await file.arrayBuffer();
 
-    return /\d/.test(t);
-}
+    var pdf = await pdfjsLib
+        .getDocument({data:buffer})
+        .promise;
 
+    var canvases = [];
 
-/* =====================================================
-   MAKE OCR ROWS
-===================================================== */
+    for(var p=1; p<=pdf.numPages; p++){
 
-function makeRows(words){
-
-    const sorted =
-        [...words]
-        .filter(w=>w.bbox)
-        .sort(
-            (a,b)=>
-                centerY(a)-centerY(b)
+        setStatus(
+            "Reading PDF page " +
+            p +
+            " / " +
+            pdf.numPages
         );
 
-    const rows=[];
+        var page = await pdf.getPage(p);
 
-    const tolerance=18;
+        var viewport = page.getViewport({
+            scale:1.5
+        });
 
-    sorted.forEach(w=>{
+        var canvas = document.createElement("canvas");
 
-        const y=centerY(w);
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
 
-        let row=null;
+        var ctx = canvas.getContext("2d");
 
-        for(const r of rows){
+        await page.render({
+            canvasContext:ctx,
+            viewport:viewport
+        }).promise;
 
-            if(
-                Math.abs(r.y-y)<=tolerance
-            ){
-                row=r;
-                break;
+        canvases.push(canvas);
+
+    }
+
+    return canvases;
+
+}
+
+
+// --------------------------------------------------
+// OCR
+// --------------------------------------------------
+
+async function runOCR(canvas){
+
+    setStatus("OCR scanning...");
+
+    var result = await Tesseract.recognize(
+        canvas,
+        "eng",
+        {
+            logger:function(info){
+
+                if(info.status){
+
+                    var percent =
+                        Math.round(
+                            (info.progress || 0) * 100
+                        );
+
+                    setStatus(
+                        "OCR: " +
+                        info.status +
+                        " " +
+                        percent +
+                        "%"
+                    );
+
+                }
+
             }
-
         }
+    );
 
-        if(!row){
+    return result;
 
-            row={
-                y:y,
-                words:[]
-            };
-
-            rows.push(row);
-
-        }
-
-        row.words.push(w);
-
-    });
-
-    rows.forEach(row=>{
-
-        row.words.sort(
-            (a,b)=>
-                centerX(a)-centerX(b)
-        );
-
-        row.text =
-            row.words
-            .map(wordText)
-            .join(" ");
-
-    });
-
-    return rows;
 }
 
 
-/* =====================================================
-   BLUE INK DETECTION
-===================================================== */
-
-/*
-   Detect pixels which look like blue pen ink.
-
-   We intentionally use a broad range because:
-   - dark blue pen
-   - normal blue ball pen
-   - slightly faded blue pen
-
-   can all appear differently in photos.
-*/
+// --------------------------------------------------
+// BLUE PIXEL DETECTION
+// --------------------------------------------------
 
 function isBluePixel(r,g,b){
 
-    const blueStrength =
-        b - Math.max(r,g);
-
-    const blueDominance =
-        b > r * 1.18 &&
-        b > g * 1.03;
-
-    const darkBlue =
-        b > 55 &&
-        b > r * 1.25 &&
-        b >= g * 0.95;
-
-    const normalBlue =
+    return (
         b > 90 &&
-        blueStrength > 18 &&
-        blueDominance;
+        b > r * 1.15 &&
+        b > g * 1.05 &&
+        (b-r) > 20
+    );
 
-    return darkBlue || normalBlue;
 }
 
 
-/* =====================================================
-   CREATE BLUE MASK
-===================================================== */
+// --------------------------------------------------
+// CREATE BLUE MASK
+// --------------------------------------------------
 
 function createBlueMask(sourceCanvas){
 
-    const w =
-        sourceCanvas.width;
+    var canvas = document.createElement("canvas");
 
-    const h =
-        sourceCanvas.height;
+    canvas.width = sourceCanvas.width;
+    canvas.height = sourceCanvas.height;
 
-    const srcCtx =
+    var sourceCtx =
         sourceCanvas.getContext("2d");
 
-    const imageData =
-        srcCtx.getImageData(
+    var outputCtx =
+        canvas.getContext("2d");
+
+    var imageData =
+        sourceCtx.getImageData(
             0,
             0,
-            w,
-            h
+            sourceCanvas.width,
+            sourceCanvas.height
         );
 
-    const data =
-        imageData.data;
+    var data = imageData.data;
 
-    const mask =
-        document.createElement("canvas");
+    for(var i=0; i<data.length; i+=4){
 
-    mask.width=w;
-    mask.height=h;
-
-    const maskCtx =
-        mask.getContext("2d");
-
-    const output =
-        maskCtx.createImageData(w,h);
-
-    for(
-        let i=0;
-        i<data.length;
-        i+=4
-    ){
-
-        const r=data[i];
-        const g=data[i+1];
-        const b=data[i+2];
+        var r = data[i];
+        var g = data[i+1];
+        var b = data[i+2];
 
         if(isBluePixel(r,g,b)){
 
-            output.data[i]=0;
-            output.data[i+1]=0;
-            output.data[i+2]=0;
-            output.data[i+3]=255;
+            data[i] = 0;
+            data[i+1] = 0;
+            data[i+2] = 0;
+            data[i+3] = 255;
 
         }else{
 
-            output.data[i]=255;
-            output.data[i+1]=255;
-            output.data[i+2]=255;
-            output.data[i+3]=255;
+            data[i] = 255;
+            data[i+1] = 255;
+            data[i+2] = 255;
+            data[i+3] = 255;
 
         }
 
     }
 
-    maskCtx.putImageData(
-        output,
-        0,
-        0
-    );
+    outputCtx.putImageData(imageData,0,0);
 
-    return mask;
+    return canvas;
+
 }
 
 
-/* =====================================================
-   BLUE OCR
-===================================================== */
+// --------------------------------------------------
+// NUMBERS
+// --------------------------------------------------
 
-async function ocrBlueInk(canvas){
+function getNumbers(text){
+
+    if(!text) return [];
+
+    var matches =
+        text.match(
+            /[-+]?\d+(?:\.\d+)?/g
+        );
+
+    return matches || [];
+
+}
+
+
+// --------------------------------------------------
+// CHECK BLUE VALUES
+// --------------------------------------------------
+
+function analyzeBlueText(text){
+
+    var numbers = getNumbers(text);
+
+    if(numbers.length === 0){
+
+        return {
+            status:"VERIFY",
+            message:"Blue value detected but number is unclear."
+        };
+
+    }
+
+    return {
+        status:"VERIFY",
+        message:
+            "Blue measured value: " +
+            numbers.join(", ") +
+            " — verify against printed limit."
+    };
+
+}
+
+
+// --------------------------------------------------
+// DISPLAY RESULT
+// --------------------------------------------------
+
+function showResult(fileName,pageNumber,ocrText,blueText){
+
+    var div =
+        document.createElement("div");
+
+    div.className = "result";
+
+    var title =
+        document.createElement("h3");
+
+    title.innerText =
+        fileName +
+        (pageNumber ? " - Page " + pageNumber : "");
+
+    div.appendChild(title);
+
+
+    var blueResult =
+        analyzeBlueText(blueText);
+
+    var status =
+        document.createElement("div");
+
+    status.className = "verify";
+
+    status.innerText =
+        blueResult.status +
+        " : " +
+        blueResult.message;
+
+    div.appendChild(status);
+
+
+    var heading =
+        document.createElement("p");
+
+    heading.innerHTML =
+        "<b>Detected OCR Text</b>";
+
+    div.appendChild(heading);
+
+
+    var pre =
+        document.createElement("pre");
+
+    pre.innerText =
+        ocrText || "No text detected.";
+
+    div.appendChild(pre);
+
+
+    if(blueText){
+
+        var blueHeading =
+            document.createElement("p");
+
+        blueHeading.innerHTML =
+            "<b>Blue Ink Detection</b>";
+
+        div.appendChild(blueHeading);
+
+        var bluePre =
+            document.createElement("pre");
+
+        bluePre.innerText =
+            blueText;
+
+        div.appendChild(bluePre);
+
+    }
+
+    resultsBox.appendChild(div);
+
+}
+
+
+// --------------------------------------------------
+// SCAN ONE CANVAS
+// --------------------------------------------------
+
+async function scanCanvas(
+    canvas,
+    fileName,
+    pageNumber
+){
 
     setStatus(
-        "Detecting blue operator handwriting..."
+        "Scanning " +
+        fileName +
+        (pageNumber ? " page " + pageNumber : "")
     );
 
-    const blueMask =
+    // Normal OCR
+    var ocr =
+        await runOCR(canvas);
+
+    var fullText =
+        ocr.data.text || "";
+
+
+    // Blue mask
+    setStatus(
+        "Detecting blue handwritten values..."
+    );
+
+    var blueCanvas =
         createBlueMask(canvas);
+
+
+    var blueOCR =
+        await Tesseract.recognize(
+            blueCanvas,
+            "eng"
+        );
+
+    var blueText =
+        blueOCR.data.text || "";
+
+
+    showResult(
+        fileName,
+        pageNumber,
+        fullText,
+        blueText
+    );
+
+}
+
+
+// --------------------------------------------------
+// MAIN SCAN
+// --------------------------------------------------
+
+window.startScan = async function(){
+
+    try{
+
+        if(!files || files.length === 0){
+
+            setStatus(
+                "Please select JPG, PNG or PDF first."
+            );
+
+            return;
+
+        }
+
+
+        scanBtn.disabled = true;
+
+        clearBtn.disabled = true;
+
+        resultsBox.innerHTML = "";
+
+        setProgress(0);
+
+
+        if(typeof Tesseract === "undefined"){
+
+            throw new Error(
+                "Tesseract OCR library not loaded."
+            );
+
+        }
+
+
+        var totalFiles =
+            files.length;
+
+
+        for(
+            var i=0;
+            i<files.length;
+            i++
+        ){
+
+            var file =
+                files[i];
+
+            setStatus(
+                "Processing file " +
+                (i+1) +
+                " / " +
+                totalFiles +
+                ": " +
+                file.name
+            );
+
+
+            var type =
+                file.type.toLowerCase();
+
+
+            if(
+                type === "application/pdf" ||
+                file.name.toLowerCase().endsWith(".pdf")
+            ){
+
+                var pages =
+                    await pdfToCanvases(file);
+
+
+                for(
+                    var p=0;
+                    p<pages.length;
+                    p++
+                ){
+
+                    await scanCanvas(
+                        pages[p],
+                        file.name,
+                        p+1
+                    );
+
+                }
+
+            }else{
+
+                var canvas =
+                    await imageToCanvas(file);
+
+                await scanCanvas(
+                    canvas,
+                    file.name,
+                    null
+                );
+
+            }
+
+
+            setProgress(
+                ((i+1)/totalFiles)*100
+            );
+
+        }
+
+
+        setStatus(
+            "SCAN COMPLETE. " +
+            totalFiles +
+            " file(s) processed."
+        );
+
+
+    }catch(error){
+
+        console.error(error);
+
+        setStatus(
+            "SCAN ERROR: " +
+            error.message
+        );
+
+        alert(
+            "Scan error:\n\n" +
+            error.message
+        );
+
+    }finally{
+
+        scanBtn.disabled = false;
+
+        clearBtn.disabled = false;
+
+    }
+
+};
+
+
+// --------------------------------------------------
+// CLEAR
+// --------------------------------------------------
+
+window.clearAll = function(){
+
+    fileInput.value = "";
+
+    files = [];
+
+    resultsBox.innerHTML = "";
+
+    setProgress(0);
+
+    setStatus(
+        "Cleared. Select a new report."
+    );
+
+};
+
+
+// --------------------------------------------------
+// STARTUP TEST
+// --------------------------------------------------
+
+setStatus(
+    "Scanner ready. Select an inspection report."
+);
+
+})();
+</script>
+
+</body>
+</html>lueMask(canvas);
 
     const result =
         await Tesseract.recognize(
