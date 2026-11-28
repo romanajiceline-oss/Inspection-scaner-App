@@ -3,9 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
   <title>Inspection Report Scanner</title>
 
   <style>
+
     * {
       box-sizing: border-box;
       font-family: Arial, sans-serif;
@@ -26,7 +28,7 @@
 
     .header h1 {
       margin: 0;
-      font-size: 24px;
+      font-size: 23px;
     }
 
     .container {
@@ -45,7 +47,6 @@
 
     .card h2 {
       margin-top: 0;
-      font-size: 20px;
     }
 
     .upload-box {
@@ -71,19 +72,10 @@
       background: #1f4e79;
       color: white;
       font-size: 16px;
-      cursor: pointer;
-    }
-
-    button:hover {
-      background: #163a5c;
     }
 
     .clear-btn {
       background: #c62828;
-    }
-
-    .clear-btn:hover {
-      background: #9b1c1c;
     }
 
     #fileList {
@@ -112,7 +104,6 @@
       padding: 15px;
       border-radius: 8px;
       line-height: 1.6;
-      white-space: normal;
       word-break: break-word;
     }
 
@@ -122,14 +113,17 @@
       color: #777;
       font-size: 13px;
     }
+
   </style>
 </head>
+
 
 <body>
 
   <div class="header">
     <h1>Inspection Report Scanner</h1>
   </div>
+
 
   <div class="container">
 
@@ -151,15 +145,22 @@
 
       </div>
 
+
       <div id="fileList"></div>
 
+
       <button onclick="processReports()">
-        Scan Reports
+        🔍 Scan Reports
       </button>
 
-      <button class="clear-btn" onclick="clearFiles()">
+
+      <button
+        class="clear-btn"
+        onclick="clearFiles()"
+      >
         Clear Files
       </button>
+
 
       <div id="status" class="status"></div>
 
@@ -170,7 +171,10 @@
 
       <h2>Inspection Result</h2>
 
-      <div id="resultText" class="result-box">
+      <div
+        id="resultText"
+        class="result-box"
+      >
         No reports scanned yet.
       </div>
 
@@ -184,107 +188,108 @@
   </div>
 
 
-  <!-- OCR ENGINE -->
+  <!-- OCR LIBRARY -->
 
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
 
-  <script>
+  <!-- PDF LIBRARY -->
 
-    function showFiles() {
-
-      const input = document.getElementById("fileInput");
-      const fileList = document.getElementById("fileList");
-
-      fileList.innerHTML = "";
-
-      if (input.files.length === 0) {
-        return;
-      }
-
-      for (let i = 0; i < input.files.length; i++) {
-
-        const file = input.files[i];
-
-        const div = document.createElement("div");
-
-        div.className = "file-item";
-
-        div.innerHTML =
-          "📄 " + file.name +
-          "<br><small>Size: " +
-          (file.size / 1024).toFixed(1) +
-          " KB</small>";
-
-        fileList.appendChild(div);
-      }
-    }
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs"
+          type="module"></script>
 
 
-    async function processReports() {
+  <script type="module">
 
-      const input = document.getElementById("fileInput");
-      const status = document.getElementById("status");
-      const result = document.getElementById("resultText");
+    import * as pdfjsLib from
+    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs";
+
+
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs";
+
+
+    window.processReports = async function() {
+
+      const input =
+      document.getElementById("fileInput");
+
+      const status =
+      document.getElementById("status");
+
+      const result =
+      document.getElementById("resultText");
+
 
       if (input.files.length === 0) {
 
-        alert("Please select inspection reports first.");
+        alert(
+          "Please select inspection reports first."
+        );
 
         return;
       }
 
-      const files = Array.from(input.files);
-
-      status.style.display = "block";
 
       result.innerHTML = "";
 
-      let imageFiles = files.filter(file =>
-        file.type === "image/jpeg" ||
-        file.type === "image/png"
-      );
-
-      let pdfFiles = files.filter(file =>
-        file.type === "application/pdf"
-      );
+      status.style.display = "block";
 
 
-      if (imageFiles.length === 0) {
+      const files =
+      Array.from(input.files);
 
-        result.innerHTML =
-          "PDF scanning will be added in the next step.";
 
-        status.innerHTML =
-          "📄 PDF detected.";
+      for (let i = 0; i < files.length; i++) {
 
-        return;
+        const file = files[i];
+
+
+        if (
+          file.type === "image/jpeg" ||
+          file.type === "image/png"
+        ) {
+
+          await scanImage(file);
+
+        }
+
+
+        else if (
+          file.type === "application/pdf"
+        ) {
+
+          await scanPDF(file);
+
+        }
+
       }
 
 
-      for (let i = 0; i < imageFiles.length; i++) {
+      status.innerHTML =
+      "✅ All reports processed.";
 
-        await scanImage(imageFiles[i]);
-
-      }
-
-    }
+    };
 
 
     async function scanImage(file) {
 
-      const result = document.getElementById("resultText");
-      const status = document.getElementById("status");
+      const status =
+      document.getElementById("status");
 
-      status.style.display = "block";
+      const result =
+      document.getElementById("resultText");
+
 
       status.innerHTML =
-        "⏳ Reading: " + file.name;
+      "⏳ Scanning image: " +
+      file.name;
 
 
       try {
 
-        const ocr = await Tesseract.recognize(
+        const ocr =
+        await Tesseract.recognize(
 
           file,
 
@@ -294,14 +299,19 @@
 
             logger: function(info) {
 
-              if (info.status === "recognizing text") {
+              if (
+                info.status ===
+                "recognizing text"
+              ) {
 
                 status.innerHTML =
-                  "⏳ Scanning " +
-                  file.name +
-                  "... " +
-                  Math.round(info.progress * 100) +
-                  "%";
+                "⏳ " +
+                file.name +
+                " - " +
+                Math.round(
+                  info.progress * 100
+                ) +
+                "%";
 
               }
 
@@ -312,63 +322,214 @@
         );
 
 
-        const text = ocr.data.text.trim();
+        const text =
+        ocr.data.text.trim();
 
 
-        if (text.length === 0) {
+        result.innerHTML +=
+        "<hr>" +
+        "<h3>📷 " +
+        file.name +
+        "</h3>" +
+        "<p>" +
+        (
+          text ||
+          "No readable text found."
+        ).replace(
+          /\n/g,
+          "<br>"
+        ) +
+        "</p>";
+
+      }
+
+
+      catch(error) {
+
+        result.innerHTML +=
+        "<p>❌ Error scanning " +
+        file.name +
+        "</p>";
+
+      }
+
+    }
+
+
+    async function scanPDF(file) {
+
+      const status =
+      document.getElementById("status");
+
+      const result =
+      document.getElementById("resultText");
+
+
+      status.innerHTML =
+      "⏳ Opening PDF: " +
+      file.name;
+
+
+      try {
+
+        const arrayBuffer =
+        await file.arrayBuffer();
+
+
+        const pdf =
+        await pdfjsLib.getDocument({
+          data: arrayBuffer
+        }).promise;
+
+
+        result.innerHTML +=
+        "<hr>" +
+        "<h3>📄 " +
+        file.name +
+        "</h3>";
+
+
+        for (
+          let pageNumber = 1;
+          pageNumber <= pdf.numPages;
+          pageNumber++
+        ) {
+
+
+          status.innerHTML =
+          "⏳ Reading PDF page " +
+          pageNumber +
+          " / " +
+          pdf.numPages;
+
+
+          const page =
+          await pdf.getPage(
+            pageNumber
+          );
+
+
+          const textContent =
+          await page.getTextContent();
+
+
+          let pageText =
+          textContent.items
+          .map(
+            item => item.str
+          )
+          .join(" ");
+
 
           result.innerHTML +=
-            "<p>❌ No readable text found in " +
-            file.name +
-            "</p>";
-
-        } else {
-
-          result.innerHTML +=
-            "<hr>" +
-            "<h3>📄 " +
-            file.name +
-            "</h3>" +
-            "<p>" +
-            text.replace(/\n/g, "<br>") +
-            "</p>";
+          "<p>" +
+          "<b>Page " +
+          pageNumber +
+          ":</b><br>" +
+          (
+            pageText ||
+            "No selectable text found on this page."
+          ) +
+          "</p>";
 
         }
 
-
-        status.innerHTML =
-          "✅ Scan completed.";
-
       }
 
 
-      catch (error) {
-
-        status.innerHTML =
-          "❌ Error while scanning.";
+      catch(error) {
 
         result.innerHTML +=
-          "<p>❌ " +
-          error.message +
-          "</p>";
+        "<p>❌ Unable to read PDF: " +
+        file.name +
+        "</p>";
 
       }
 
     }
 
 
-    function clearFiles() {
+    window.clearFiles = function() {
 
-      document.getElementById("fileInput").value = "";
+      document.getElementById(
+        "fileInput"
+      ).value = "";
 
-      document.getElementById("fileList").innerHTML = "";
 
-      document.getElementById("status").style.display = "none";
+      document.getElementById(
+        "fileList"
+      ).innerHTML = "";
 
-      document.getElementById("resultText").innerHTML =
-        "No reports scanned yet.";
 
-    }
+      document.getElementById(
+        "status"
+      ).style.display = "none";
+
+
+      document.getElementById(
+        "resultText"
+      ).innerHTML =
+      "No reports scanned yet.";
+
+    };
+
+
+    window.showFiles = function() {
+
+      const input =
+      document.getElementById(
+        "fileInput"
+      );
+
+
+      const fileList =
+      document.getElementById(
+        "fileList"
+      );
+
+
+      fileList.innerHTML = "";
+
+
+      for (
+        let i = 0;
+        i < input.files.length;
+        i++
+      ) {
+
+        const file =
+        input.files[i];
+
+
+        const div =
+        document.createElement(
+          "div"
+        );
+
+
+        div.className =
+        "file-item";
+
+
+        div.innerHTML =
+        "📄 " +
+        file.name +
+        "<br>" +
+        "<small>" +
+        (
+          file.size / 1024
+        ).toFixed(1) +
+        " KB" +
+        "</small>";
+
+
+        fileList.appendChild(
+          div
+        );
+
+      }
+
+    };
 
   </script>
 
