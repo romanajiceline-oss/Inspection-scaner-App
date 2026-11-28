@@ -84,18 +84,6 @@ canvas{
     border:1px solid #ccc;
     border-radius:8px;
 }
-
-#ocrResults{
-    margin-top:15px;
-}
-
-.ocrRow{
-    padding:10px;
-    margin-top:6px;
-    background:#f1f3f5;
-    border-radius:6px;
-    font-size:16px;
-}
 </style>
 </head>
 
@@ -125,8 +113,6 @@ canvas{
 
 <div id="result"></div>
 
-<div id="ocrResults"></div>
-
 </div>
 
 <script>
@@ -145,9 +131,6 @@ const statusBox =
 
 const resultBox =
     document.getElementById("result");
-
-const ocrResults =
-    document.getElementById("ocrResults");
 
 
 /* =========================
@@ -311,8 +294,10 @@ function findBlueComponents(img){
                 y*gw+x;
 
 
-            if(!blue[start] ||
-               visited[start]){
+            if(
+                !blue[start] ||
+                visited[start]
+            ){
 
                 continue;
 
@@ -450,7 +435,7 @@ function findBlueComponents(img){
 
 
 /* =========================
-   MERGE LETTER PARTS
+   MERGE CLOSE REGIONS
 ========================= */
 
 function mergeCloseRegions(regions){
@@ -574,7 +559,7 @@ function mergeCloseRegions(regions){
 
 
 /* =========================
-   REMOVE HUGE AREAS
+   CLEAN REGIONS
 ========================= */
 
 function cleanRegions(regions,img){
@@ -616,7 +601,7 @@ function cleanRegions(regions,img){
 
 
 /* =========================
-   DRAW RED CIRCLES + NUMBER
+   DRAW RESULT
 ========================= */
 
 function drawResult(img,regions){
@@ -639,6 +624,406 @@ function drawResult(img,regions){
 
 
     ctx.drawImage(
+        img,
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+
+    ctx.strokeStyle="red";
+
+    ctx.lineWidth=
+        Math.max(
+            4,
+            canvas.width/350
+        );
+
+
+    regions.forEach(function(r,index){
+
+        const pad=
+            Math.max(
+                7,
+                Math.min(
+                    20,
+                    Math.max(
+                        r.w,
+                        r.h
+                    )*0.25
+                )
+            );
+
+
+        const x=
+            r.x-pad;
+
+        const y=
+            r.y-pad;
+
+        const w=
+            r.w+pad*2;
+
+        const h=
+            r.h+pad*2;
+
+
+        const cx=
+            x+w/2;
+
+        const cy=
+            y+h/2;
+
+
+        ctx.beginPath();
+
+        ctx.ellipse(
+            cx,
+            cy,
+            Math.max(w/2,12),
+            Math.max(h/2,10),
+            0,
+            0,
+            Math.PI*2
+        );
+
+        ctx.stroke();
+
+
+        ctx.fillStyle="red";
+
+        ctx.font=
+            "bold "+
+            Math.max(
+                18,
+                canvas.width/45
+            )+
+            "px Arial";
+
+        ctx.textAlign="center";
+
+        ctx.textBaseline="middle";
+
+
+        ctx.fillText(
+            String(index+1),
+            cx,
+            y-12
+        );
+
+    });
+
+
+    resultBox.innerHTML="";
+
+    resultBox.appendChild(canvas);
+
+}
+
+
+/* =========================
+   FULL PAGE OCR
+========================= */
+
+async function fullPageOCR(img){
+
+    statusBox.innerText=
+        "READING FULL REPORT...";
+
+
+    const canvas=
+        document.createElement("canvas");
+
+    const maxWidth=1600;
+
+    let scale=1;
+
+    if(img.width>maxWidth){
+
+        scale=
+            maxWidth/img.width;
+
+    }
+
+
+    canvas.width=
+        Math.round(img.width*scale);
+
+    canvas.height=
+        Math.round(img.height*scale);
+
+
+    const ctx=
+        canvas.getContext("2d");
+
+
+    ctx.drawImage(
+        img,
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+
+    const result=
+        await Tesseract.recognize(
+            canvas,
+            "eng",
+            {
+                logger:function(m){
+
+                    if(
+                        m.status===
+                        "recognizing text"
+                    ){
+
+                        statusBox.innerText=
+                            "READING REPORT "+
+                            Math.round(
+                                m.progress*100
+                            )+
+                            "%";
+
+                    }
+
+                }
+            }
+        );
+
+
+    /*
+       Store complete OCR data.
+
+       This includes:
+       text
+       confidence
+       word positions
+       bounding boxes
+    */
+
+    const words=
+        result.data.words.map(
+            function(word){
+
+                return{
+
+                    text:
+                        word.text,
+
+                    confidence:
+                        word.confidence,
+
+                    x0:
+                        word.bbox.x0/scale,
+
+                    y0:
+                        word.bbox.y0/scale,
+
+                    x1:
+                        word.bbox.x1/scale,
+
+                    y1:
+                        word.bbox.y1/scale
+
+                };
+
+            }
+        );
+
+
+    /*
+       Keep OCR data for next step.
+    */
+
+    window.gtnOCRWords=words;
+
+
+    console.log(
+        "GTN OCR WORDS:",
+        words
+    );
+
+
+    console.log(
+        "GTN OCR FULL TEXT:",
+        result.data.text
+    );
+
+
+    return words;
+
+}
+
+
+/* =========================
+   FILE SELECT
+========================= */
+
+fileInput.addEventListener(
+    "change",
+    function(){
+
+        if(fileInput.files.length>0){
+
+            statusBox.innerText=
+                "FILE SELECTED: "+
+                fileInput.files[0].name;
+
+        }
+
+    }
+);
+
+
+/* =========================
+   SCAN
+========================= */
+
+scanBtn.addEventListener(
+    "click",
+    async function(){
+
+        const file=
+            fileInput.files[0];
+
+
+        if(!file){
+
+            alert(
+                "Please select JPG or PNG report"
+            );
+
+            statusBox.innerText=
+                "PLEASE SELECT REPORT";
+
+            return;
+
+        }
+
+
+        try{
+
+            scanBtn.disabled=true;
+
+            resultBox.innerHTML="";
+
+
+            statusBox.innerText=
+                "LOADING REPORT...";
+
+
+            const img=
+                await loadImage(file);
+
+
+            statusBox.innerText=
+                "FINDING BLUE VALUES...";
+
+
+            let regions=
+                findBlueComponents(img);
+
+
+            statusBox.innerText=
+                "SEPARATING BLUE VALUES...";
+
+
+            regions=
+                mergeCloseRegions(regions);
+
+
+            regions=
+                cleanRegions(
+                    regions,
+                    img
+                );
+
+
+            regions.sort(
+                function(a,b){
+
+                    if(
+                        Math.abs(
+                            a.y-b.y
+                        )<20
+                    ){
+
+                        return a.x-b.x;
+
+                    }
+
+                    return a.y-b.y;
+
+                }
+            );
+
+
+            statusBox.innerText=
+                "DRAWING RED CIRCLES...";
+
+
+            drawResult(
+                img,
+                regions
+            );
+
+
+            /*
+               NEW STEP:
+               Full report OCR
+            */
+
+            await fullPageOCR(img);
+
+
+            statusBox.innerText=
+                "SCAN COMPLETE - "+
+                regions.length+
+                " BLUE AREA(S) FOUND";
+
+
+        }catch(error){
+
+            console.error(error);
+
+            statusBox.innerText=
+                "SCAN ERROR";
+
+        }finally{
+
+            scanBtn.disabled=false;
+
+        }
+
+    }
+);
+
+
+/* =========================
+   CLEAR
+========================= */
+
+clearBtn.addEventListener(
+    "click",
+    function(){
+
+        fileInput.value="";
+
+        resultBox.innerHTML="";
+
+        statusBox.innerText="READY";
+
+        window.gtnOCRWords=[];
+
+    }
+);
+
+</script>
+
+</body>
+</html>tx.drawImage(
         img,
         0,
         0,
