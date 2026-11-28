@@ -24,10 +24,10 @@ body{
 .container{
     max-width:750px;
     margin:auto;
-    background:#fff;
+    background:white;
     padding:20px;
     border-radius:12px;
-    box-shadow:0 2px 10px rgba(0,0,0,.10);
+    box-shadow:0 2px 10px rgba(0,0,0,0.10);
 }
 
 h2{
@@ -35,7 +35,7 @@ h2{
     margin-top:0;
 }
 
-input[type=file]{
+input[type="file"]{
     width:100%;
     padding:12px;
     border:1px solid #ccc;
@@ -51,6 +51,7 @@ button{
     border-radius:8px;
     font-size:16px;
     font-weight:bold;
+    cursor:pointer;
 }
 
 #scanBtn{
@@ -64,7 +65,7 @@ button{
 }
 
 button:disabled{
-    opacity:.5;
+    opacity:0.5;
 }
 
 #status{
@@ -123,7 +124,6 @@ canvas{
 
 </div>
 
-
 <script>
 
 const fileInput =
@@ -142,7 +142,6 @@ const resultBox =
     document.getElementById("result");
 
 
-
 /* =========================
    FILE SELECT
 ========================= */
@@ -151,7 +150,7 @@ fileInput.addEventListener(
     "change",
     function(){
 
-        if(fileInput.files.length){
+        if(fileInput.files.length > 0){
 
             statusBox.innerText =
                 "FILE SELECTED: " +
@@ -163,23 +162,25 @@ fileInput.addEventListener(
 );
 
 
-
 /* =========================
-   BLUE INK DETECTION
+   BLUE COLOR CHECK
 ========================= */
 
 function isBlue(r,g,b){
 
     return (
-        b > 85 &&
+        b > 90 &&
         b > r * 1.15 &&
-        b > g * 1.03 &&
-        (b-r) > 18
+        b > g * 1.05 &&
+        (b-r) > 20
     );
 
 }
 
 
+/* =========================
+   FIND BLUE PIXELS
+========================= */
 
 function findBluePixels(canvas){
 
@@ -189,41 +190,50 @@ function findBluePixels(canvas){
             {willReadFrequently:true}
         );
 
-    const w = canvas.width;
-    const h = canvas.height;
+    const width =
+        canvas.width;
 
-    const img =
+    const height =
+        canvas.height;
+
+    const imageData =
         ctx.getImageData(
             0,
             0,
-            w,
-            h
+            width,
+            height
         );
 
-    const data = img.data;
-
-    const step = 3;
+    const data =
+        imageData.data;
 
     const points = [];
 
+    const step = 3;
+
     for(
         let y=0;
-        y<h;
+        y<height;
         y+=step
     ){
 
         for(
             let x=0;
-            x<w;
+            x<width;
             x+=step
         ){
 
             const i =
-                (y*w+x)*4;
+                (y*width+x)*4;
 
-            const r=data[i];
-            const g=data[i+1];
-            const b=data[i+2];
+            const r =
+                data[i];
+
+            const g =
+                data[i+1];
+
+            const b =
+                data[i+2];
 
             if(
                 isBlue(r,g,b)
@@ -245,48 +255,48 @@ function findBluePixels(canvas){
 }
 
 
-
 /* =========================
-   BLUE GROUPS
+   CREATE BLUE BOXES
 ========================= */
 
-function createBlueBoxes(
+function createBoxes(
     points,
     canvas
 ){
 
-    if(!points.length){
+    if(points.length === 0){
         return [];
     }
 
-    const grid =
+    const gridSize =
         Math.max(
-            16,
+            18,
             Math.round(
-                canvas.width/50
+                canvas.width/45
             )
         );
 
     const groups = {};
 
+
     points.forEach(
-        p=>{
+        function(p){
 
             const gx =
                 Math.floor(
-                    p.x/grid
+                    p.x/gridSize
                 );
 
             const gy =
                 Math.floor(
-                    p.y/grid
+                    p.y/gridSize
                 );
 
             const key =
                 gx+"_"+gy;
 
             if(!groups[key]){
-                groups[key]=[];
+                groups[key] = [];
             }
 
             groups[key].push(p);
@@ -295,62 +305,63 @@ function createBlueBoxes(
     );
 
 
-    const boxes=[];
+    const boxes = [];
 
-    Object.values(groups).forEach(
-        arr=>{
 
-            if(arr.length<3){
+    Object.keys(groups).forEach(
+        function(key){
+
+            const arr =
+                groups[key];
+
+            if(arr.length < 3){
                 return;
             }
 
-            let minX=Infinity;
-            let minY=Infinity;
-            let maxX=-Infinity;
-            let maxY=-Infinity;
+            let minX = Infinity;
+            let minY = Infinity;
+            let maxX = -Infinity;
+            let maxY = -Infinity;
+
 
             arr.forEach(
-                p=>{
+                function(p){
 
-                    minX=Math.min(
-                        minX,p.x
-                    );
+                    if(p.x < minX)
+                        minX = p.x;
 
-                    minY=Math.min(
-                        minY,p.y
-                    );
+                    if(p.y < minY)
+                        minY = p.y;
 
-                    maxX=Math.max(
-                        maxX,p.x
-                    );
+                    if(p.x > maxX)
+                        maxX = p.x;
 
-                    maxY=Math.max(
-                        maxY,p.y
-                    );
+                    if(p.y > maxY)
+                        maxY = p.y;
 
                 }
             );
 
 
             const w =
-                maxX-minX+10;
+                maxX-minX+8;
 
             const h =
-                maxY-minY+10;
+                maxY-minY+8;
 
 
-            /* remove huge blue areas */
+            /* Remove very large areas */
 
             if(
                 w >
-                canvas.width*.30
+                canvas.width*0.30
             ){
                 return;
             }
 
             if(
                 h >
-                canvas.height*.15
+                canvas.height*0.20
             ){
                 return;
             }
@@ -358,8 +369,8 @@ function createBlueBoxes(
 
             boxes.push({
 
-                x:minX-5,
-                y:minY-5,
+                x:minX-4,
+                y:minY-4,
                 w:w,
                 h:h
 
@@ -374,54 +385,68 @@ function createBlueBoxes(
 }
 
 
-
 /* =========================
-   MERGE NEAR BOXES
+   MERGE NEARBY BOXES
 ========================= */
 
 function mergeBoxes(boxes){
 
-    let arr =
+    let result =
         boxes.map(
-            b=>({...b})
+            function(b){
+                return {
+                    x:b.x,
+                    y:b.y,
+                    w:b.w,
+                    h:b.h
+                };
+            }
         );
 
-    let again=true;
 
-    while(again){
+    let changed = true;
 
-        again=false;
+
+    while(changed){
+
+        changed = false;
+
 
         outer:
 
         for(
             let i=0;
-            i<arr.length;
+            i<result.length;
             i++
         ){
 
             for(
                 let j=i+1;
-                j<arr.length;
+                j<result.length;
                 j++
             ){
 
-                const a=arr[i];
-                const b=arr[j];
+                const a =
+                    result[i];
 
-                const ax2=
+                const b =
+                    result[j];
+
+
+                const ax2 =
                     a.x+a.w;
 
-                const ay2=
+                const ay2 =
                     a.y+a.h;
 
-                const bx2=
+                const bx2 =
                     b.x+b.w;
 
-                const by2=
+                const by2 =
                     b.y+b.h;
 
-                const gapX=
+
+                const gapX =
                     Math.max(
                         0,
                         Math.max(
@@ -430,7 +455,8 @@ function mergeBoxes(boxes){
                         )
                     );
 
-                const gapY=
+
+                const gapY =
                     Math.max(
                         0,
                         Math.max(
@@ -441,32 +467,36 @@ function mergeBoxes(boxes){
 
 
                 if(
-                    gapX<22 &&
-                    gapY<22
+                    gapX < 25 &&
+                    gapY < 25
                 ){
 
-                    const minX=
+                    const minX =
                         Math.min(
-                            a.x,b.x
+                            a.x,
+                            b.x
                         );
 
-                    const minY=
+                    const minY =
                         Math.min(
-                            a.y,b.y
+                            a.y,
+                            b.y
                         );
 
-                    const maxX=
+                    const maxX =
                         Math.max(
-                            ax2,bx2
+                            ax2,
+                            bx2
                         );
 
-                    const maxY=
+                    const maxY =
                         Math.max(
-                            ay2,by2
+                            ay2,
+                            by2
                         );
 
 
-                    arr[i]={
+                    result[i] = {
 
                         x:minX,
                         y:minY,
@@ -476,9 +506,9 @@ function mergeBoxes(boxes){
                     };
 
 
-                    arr.splice(j,1);
+                    result.splice(j,1);
 
-                    again=true;
+                    changed = true;
 
                     break outer;
 
@@ -490,151 +520,290 @@ function mergeBoxes(boxes){
 
     }
 
-    return arr;
+
+    return result;
 
 }
 
 
-
 /* =========================
-   NUMBER PARSER
+   DRAW RED CIRCLE
 ========================= */
 
-function getNumbers(text){
+function drawCircle(
+    ctx,
+    box,
+    canvas
+){
 
-    const clean =
-        String(text||"")
-        .replace(/,/g,".")
-        .replace(/[^\d.\-+]/g," ");
+    const cx =
+        box.x +
+        box.w/2;
 
-    const matches =
-        clean.match(
-            /[-+]?\d       18,
-                    Math.max(r.w,r.h)*.25
-                )
-            );
+    const cy =
+        box.y +
+        box.h/2;
 
-        const x=r.x-pad;
-        const y=r.y-pad;
 
-        const w=r.w+pad*2;
-        const h=r.h+pad*2;
+    let radius =
+        Math.max(
+            box.w,
+            box.h
+        )/2+8;
 
-        ctx.beginPath();
 
-        ctx.ellipse(
-            x+w/2,
-            y+h/2,
-            Math.max(w/2,12),
-            Math.max(h/2,10),
-            0,
-            0,
-            Math.PI*2
+    radius =
+        Math.max(
+            12,
+            Math.min(
+                radius,
+                55
+            )
         );
 
-        ctx.stroke();
 
-    });
+    ctx.beginPath();
 
-    resultBox.innerHTML="";
 
-    resultBox.appendChild(canvas);
+    ctx.arc(
+        cx,
+        cy,
+        radius,
+        0,
+        Math.PI*2
+    );
+
+
+    ctx.strokeStyle =
+        "red";
+
+    ctx.lineWidth =
+        Math.max(
+            3,
+            canvas.width/700
+        );
+
+
+    ctx.stroke();
 
 }
 
 
 /* =========================
-   FILE SELECT
-========================= */
-
-fileInput.addEventListener(
-    "change",
-    function(){
-
-        if(fileInput.files.length){
-
-            statusBox.innerText=
-                "FILE SELECTED: "+
-                fileInput.files[0].name;
-
-        }
-
-    }
-);
-
-
-/* =========================
-   SCAN
+   SCAN BUTTON
 ========================= */
 
 scanBtn.addEventListener(
-    "click",
-    async function(){
+"click",
+async function(){
 
-        const file=
-            fileInput.files[0];
-
-        if(!file){
-
-            alert(
-                "Please select JPG or PNG report"
-            );
-
-            return;
-        }
-
-        try{
-
-            scanBtn.disabled=true;
-
-            resultBox.innerHTML="";
-
-            statusBox.innerText=
-                "LOADING REPORT...";
+    const file =
+        fileInput.files[0];
 
 
-            const img=
-                await loadImage(file);
+    if(!file){
+
+        statusBox.innerText =
+            "PLEASE SELECT JPEG OR PNG REPORT";
+
+        alert(
+            "Please select JPEG or PNG report"
+        );
+
+        return;
+
+    }
 
 
-            statusBox.innerText=
-                "FINDING BLUE VALUES...";
+    try{
+
+        scanBtn.disabled = true;
+
+        resultBox.innerHTML = "";
 
 
-            let regions=
-                findBlueComponents(img);
+        statusBox.innerText =
+            "LOADING REPORT...";
 
 
-            regions=
-                mergeRegions(regions);
+        const imageURL =
+            URL.createObjectURL(file);
 
 
-            regions=
-                cleanRegions(
-                    regions,
-                    img
+        const image =
+            new Image();
+
+
+        image.onload =
+        async function(){
+
+            try{
+
+                /*
+                 * Create canvas
+                 */
+
+                const canvas =
+                    document.createElement(
+                        "canvas"
+                    );
+
+
+                canvas.width =
+                    image.naturalWidth;
+
+                canvas.height =
+                    image.naturalHeight;
+
+
+                const ctx =
+                    canvas.getContext(
+                        "2d"
+                    );
+
+
+                ctx.drawImage(
+                    image,
+                    0,
+                    0
                 );
 
 
-            statusBox.innerText=
-                "READING REPORT...";
+                /*
+                 * Find blue
+                 */
+
+                statusBox.innerText =
+                    "FINDING BLUE VALUES...";
 
 
-            /*
-               OCR runs ONLY ONCE.
-            */
-
-            const ocrData=
-                await runOCR(file);
+                const bluePoints =
+                    findBluePixels(
+                        canvas
+                    );
 
 
-            const numericWords=
-                getNumericWords(
-                    ocrData
+                /*
+                 * Separate blue areas
+                 */
+
+                statusBox.innerText =
+                    "SEPARATING BLUE VALUES...";
+
+
+                let boxes =
+                    createBoxes(
+                        bluePoints,
+                        canvas
+                    );
+
+
+                boxes =
+                    mergeBoxes(boxes);
+
+
+                /*
+                 * Remove tiny noise
+                 */
+
+                boxes =
+                    boxes.filter(
+                        function(b){
+
+                            return (
+                                b.w >= 5 &&
+                                b.h >= 5
+                            );
+
+                        }
+                    );
+
+
+                /*
+                 * OCR once
+                 *
+                 * We don't display OCR text.
+                 */
+
+                statusBox.innerText =
+                    "READING REPORT...";
+
+
+                await Tesseract.recognize(
+                    file,
+                    "eng",
+                    {
+                        logger:function(info){
+
+                            if(info.status){
+
+                                let message =
+                                    info.status;
+
+                                if(
+                                    info.progress !==
+                                    undefined
+                                ){
+
+                                    message +=
+                                        " " +
+                                        Math.round(
+                                            info.progress*100
+                                        ) +
+                                        "%";
+
+                                }
+
+                                statusBox.innerText =
+                                    message;
+
+                            }
+
+                        }
+                    }
                 );
 
 
-            /*
+                /*
+                 * Prepare result canvas
+                 */
+
+                statusBox.innerText =
+                    "PREPARING RESULT...";
+
+
+                const outputCanvas =
+                    document.createElement(
+                        "canvas"
+                    );
+
+
+                outputCanvas.width =
+                    canvas.width;
+
+                outputCanvas.height =
+                    canvas.height;
+
+
+                const outCtx =
+                    outputCanvas.getContext(
+                        "2d"
+                    );
+
+
+                outCtx.drawImage(
+                    image,
+                    0,
+                    0
+                );
+
+
+                /*
+                 * Draw red circles
+                 */
+
+                boxes.forEach(
+                    function      /*
                Keep numeric words internally.
                Do not display raw OCR text.
             */
