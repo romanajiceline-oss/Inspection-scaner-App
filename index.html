@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
 
-<title>Inspection Report Scanner</title>
+<title>GTN Inspection Report Scanner</title>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
@@ -22,17 +22,23 @@ body{
 }
 
 .container{
-    max-width:900px;
+    max-width:1000px;
     margin:auto;
 }
 
 h1{
     text-align:center;
-    margin:10px 0 20px;
+    margin:8px 0 5px;
+}
+
+.subtitle{
+    text-align:center;
+    color:#666;
+    margin-bottom:18px;
 }
 
 .card{
-    background:white;
+    background:#fff;
     padding:15px;
     border-radius:12px;
     margin-bottom:15px;
@@ -58,12 +64,12 @@ button{
 
 .scan{
     background:#1976d2;
-    color:white;
+    color:#fff;
 }
 
 .clear{
     background:#777;
-    color:white;
+    color:#fff;
 }
 
 .status{
@@ -80,22 +86,36 @@ button{
     font-size:14px;
 }
 
+.progress{
+    width:100%;
+    height:8px;
+    background:#ddd;
+    border-radius:5px;
+    overflow:hidden;
+    margin-top:10px;
+}
+
+.progress-bar{
+    width:0%;
+    height:100%;
+    background:#1976d2;
+}
+
 .result{
     margin-top:15px;
 }
 
-.failed-page{
+.page-box{
     background:#fff;
-    border:2px solid #d32f2f;
-    border-radius:10px;
-    padding:10px;
+    border-radius:12px;
+    padding:12px;
     margin-bottom:20px;
+    box-shadow:0 2px 8px rgba(0,0,0,.08);
 }
 
-.failed-title{
-    color:#d32f2f;
-    font-weight:bold;
+.page-title{
     font-size:18px;
+    font-weight:bold;
     margin-bottom:10px;
 }
 
@@ -112,38 +132,68 @@ canvas{
     height:auto;
 }
 
-.fail-list{
+.summary{
     margin-top:10px;
+    padding:12px;
+    border-radius:8px;
+    background:#eef3f8;
 }
 
 .fail-item{
-    padding:8px;
+    padding:10px;
     background:#fff0f0;
-    border-left:4px solid #d32f2f;
-    margin-top:6px;
-    border-radius:4px;
+    border-left:5px solid #d32f2f;
+    margin-top:8px;
+    border-radius:5px;
+}
+
+.warn-item{
+    padding:10px;
+    background:#fff8e1;
+    border-left:5px solid #f9a825;
+    margin-top:8px;
+    border-radius:5px;
+}
+
+.pass-item{
+    padding:10px;
+    background:#e8f5e9;
+    border-left:5px solid #2e7d32;
+    margin-top:8px;
+    border-radius:5px;
 }
 
 .no-fail{
     padding:15px;
     background:#e8f5e9;
-    border-left:4px solid #2e7d32;
+    border-left:5px solid #2e7d32;
     border-radius:6px;
 }
 
-.progress{
-    width:100%;
-    height:8px;
-    background:#ddd;
-    border-radius:5px;
-    overflow:hidden;
+.legend{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
     margin-top:10px;
 }
 
-.progress-bar{
-    width:0%;
-    height:100%;
-    background:#1976d2;
+.legend span{
+    padding:6px 10px;
+    border-radius:5px;
+    font-size:13px;
+    background:#eee;
+}
+
+.blue-key{
+    border-left:4px solid #1565c0;
+}
+
+.red-key{
+    border-left:4px solid #d32f2f;
+}
+
+.yellow-key{
+    border-left:4px solid #f9a825;
 }
 </style>
 </head>
@@ -153,6 +203,10 @@ canvas{
 <div class="container">
 
 <h1>Inspection Report Scanner</h1>
+
+<div class="subtitle">
+GTN Engineering • Blue Ink Measurement Checker
+</div>
 
 <div class="card">
 
@@ -170,6 +224,12 @@ canvas{
     CLEAR
 </button>
 
+<div class="legend">
+    <span class="blue-key">🔵 Blue = Operator value</span>
+    <span class="red-key">🔴 Red = FAIL</span>
+    <span class="yellow-key">🟡 Yellow = VERIFY</span>
+</div>
+
 <div id="status" class="status">
     Select PDF / JPG / PNG inspection reports.
 </div>
@@ -186,6 +246,7 @@ canvas{
 
 </div>
 
+
 <script type="module">
 
 import * as pdfjsLib from
@@ -195,59 +256,88 @@ pdfjsLib.GlobalWorkerOptions.workerSrc =
 "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs";
 
 
-const fileInput = document.getElementById("fileInput");
-const statusBox = document.getElementById("status");
-const resultBox = document.getElementById("result");
-const fileList = document.getElementById("fileList");
-const progressBar = document.getElementById("progressBar");
+const fileInput =
+document.getElementById("fileInput");
+
+const statusBox =
+document.getElementById("status");
+
+const resultBox =
+document.getElementById("result");
+
+const fileList =
+document.getElementById("fileList");
+
+const progressBar =
+document.getElementById("progressBar");
 
 
-fileInput.addEventListener("change", () => {
-
-    fileList.innerHTML = "";
-
-    const files = Array.from(fileInput.files);
-
-    files.forEach((file,index) => {
-
-        const div = document.createElement("div");
-
-        div.className = "file-item";
-
-        div.textContent =
-            (index + 1) + ". " + file.name;
-
-        fileList.appendChild(div);
-
-    });
-
-    statusBox.textContent =
-        files.length +
-        " file(s) selected.";
-
-});
-
+/* =====================================================
+   BASIC HELPERS
+===================================================== */
 
 function setStatus(text){
     statusBox.textContent = text;
 }
-
 
 function setProgress(value){
     progressBar.style.width =
         Math.max(0,Math.min(100,value)) + "%";
 }
 
+function escapeHTML(text){
+    return String(text || "")
+        .replace(/&/g,"&amp;")
+        .replace(/</g,"&lt;")
+        .replace(/>/g,"&gt;")
+        .replace(/"/g,"&quot;")
+        .replace(/'/g,"&#039;");
+}
 
-/* =========================
-   NUMBER HELPERS
-========================= */
+
+/* =====================================================
+   FILE LIST
+===================================================== */
+
+fileInput.addEventListener("change",()=>{
+
+    fileList.innerHTML="";
+
+    const files =
+        Array.from(fileInput.files);
+
+    files.forEach((file,index)=>{
+
+        const div =
+            document.createElement("div");
+
+        div.className="file-item";
+
+        div.textContent =
+            `${index+1}. ${file.name}`;
+
+        fileList.appendChild(div);
+
+    });
+
+    setStatus(
+        files.length +
+        " file(s) selected."
+    );
+
+});
+
+
+/* =====================================================
+   NUMBER CLEANING
+===================================================== */
 
 function cleanNumber(text){
 
     if(!text) return null;
 
-    let s = String(text)
+    let s =
+        String(text)
         .replace(/,/g,"")
         .replace(/[Oo]/g,"0")
         .replace(/[IiLl]/g,"1")
@@ -259,9 +349,12 @@ function cleanNumber(text){
 
     if(!s) return null;
 
-    const n = parseFloat(s);
+    const n =
+        parseFloat(s);
 
-    return Number.isFinite(n) ? n : null;
+    return Number.isFinite(n)
+        ? n
+        : null;
 }
 
 
@@ -275,179 +368,80 @@ function extractNumbers(text){
     if(!matches) return [];
 
     return matches
-        .map(x => parseFloat(x))
+        .map(x=>parseFloat(x))
         .filter(Number.isFinite);
 }
 
 
-/* =========================
-   ANGLE
-========================= */
-
-function parseAngle(text){
-
-    if(!text) return null;
-
-    let s = text
-        .replace(/[º°]/g,"°")
-        .replace(/[′']/g,"'")
-        .replace(/[″"]/g,'"');
-
-    const m =
-        s.match(/(\d+(?:\.\d+)?)\s*(?:°)?\s*(?:(\d+(?:\.\d+)?)\s*')?/);
-
-    if(!m) return null;
-
-    const deg = parseFloat(m[1]);
-
-    const min = m[2]
-        ? parseFloat(m[2])
-        : 0;
-
-    return deg + min / 60;
-}
-
-
-/* =========================
+/* =====================================================
    OCR WORD HELPERS
-========================= */
+===================================================== */
 
 function wordText(w){
-
     return (w.text || "").trim();
 }
 
-
-function wordCenterX(w){
-
+function centerX(w){
     return (
         Number(w.bbox?.x0 || 0) +
         Number(w.bbox?.x1 || 0)
     ) / 2;
 }
 
-
-function wordCenterY(w){
-
+function centerY(w){
     return (
         Number(w.bbox?.y0 || 0) +
         Number(w.bbox?.y1 || 0)
     ) / 2;
 }
 
+function numericWord(w){
 
-function isNumericWord(text){
+    const t =
+        wordText(w);
 
-    if(!text) return false;
-
-    return /\d/.test(text);
+    return /\d/.test(t);
 }
 
 
-function bboxFromWords(words){
-
-    if(!words || !words.length) return null;
-
-    let x0 = Infinity;
-    let y0 = Infinity;
-    let x1 = -Infinity;
-    let y1 = -Infinity;
-
-    words.forEach(w => {
-
-        if(!w.bbox) return;
-
-        x0 = Math.min(x0,w.bbox.x0);
-        y0 = Math.min(y0,w.bbox.y0);
-        x1 = Math.max(x1,w.bbox.x1);
-        y1 = Math.max(y1,w.bbox.y1);
-
-    });
-
-    if(!Number.isFinite(x0)) return null;
-
-    return {x0,y0,x1,y1};
-}
-
-
-/* =========================
-   FIND TABLE COLUMNS
-========================= */
-
-function findColumnPositions(words){
-
-    let minX = null;
-    let maxX = null;
-    let measuredX = null;
-
-    words.forEach(w => {
-
-        const t = wordText(w).toLowerCase();
-
-        if(t === "min" || t === "minimum"){
-            minX = wordCenterX(w);
-        }
-
-        if(t === "max" || t === "maximum"){
-            maxX = wordCenterX(w);
-        }
-
-        if(
-            t === "measured" ||
-            t === "dimension" ||
-            t === "measureddimension"
-        ){
-            if(measuredX === null){
-                measuredX = wordCenterX(w);
-            }
-        }
-
-    });
-
-    return {
-        minX,
-        maxX,
-        measuredX
-    };
-}
-
-
-/* =========================
-   GROUP WORDS INTO ROWS
-========================= */
+/* =====================================================
+   MAKE OCR ROWS
+===================================================== */
 
 function makeRows(words){
 
-    const sorted = [...words]
-        .filter(w => w.bbox)
-        .sort((a,b) =>
-            wordCenterY(a) - wordCenterY(b)
+    const sorted =
+        [...words]
+        .filter(w=>w.bbox)
+        .sort(
+            (a,b)=>
+                centerY(a)-centerY(b)
         );
 
-    const rows = [];
+    const rows=[];
 
-    const tolerance = 16;
+    const tolerance=18;
 
-    sorted.forEach(w => {
+    sorted.forEach(w=>{
 
-        const y = wordCenterY(w);
+        const y=centerY(w);
 
-        let row = null;
+        let row=null;
 
-        for(let r of rows){
+        for(const r of rows){
 
-            if(Math.abs(r.y - y) <= tolerance){
-
-                row = r;
+            if(
+                Math.abs(r.y-y)<=tolerance
+            ){
+                row=r;
                 break;
-
             }
 
         }
 
         if(!row){
 
-            row = {
+            row={
                 y:y,
                 words:[]
             };
@@ -460,16 +454,15 @@ function makeRows(words){
 
     });
 
-    rows.forEach(r => {
+    rows.forEach(row=>{
 
-        r.words.sort(
-            (a,b) =>
-                wordCenterX(a) -
-                wordCenterX(b)
+        row.words.sort(
+            (a,b)=>
+                centerX(a)-centerX(b)
         );
 
-        r.text =
-            r.words
+        row.text =
+            row.words
             .map(wordText)
             .join(" ");
 
@@ -479,137 +472,300 @@ function makeRows(words){
 }
 
 
-/* =========================
-   DIMENSION KEYWORDS
-========================= */
+/* =====================================================
+   BLUE INK DETECTION
+===================================================== */
 
-function looksLikeDimensionRow(text){
+/*
+   Detect pixels which look like blue pen ink.
 
-    const s =
-        text.toLowerCase();
+   We intentionally use a broad range because:
+   - dark blue pen
+   - normal blue ball pen
+   - slightly faded blue pen
 
-    if(
-        s.includes("visual") ||
-        s.includes("roughness") ||
-        s.includes("measured by") ||
-        s.includes("verified by") ||
-        s.includes("machine name") ||
-        s.includes("date") ||
-        s.includes("acceptance criteria") ||
-        s.includes("dimension description") ||
-        s.includes("min") && s.includes("max")
-    ){
-        return false;
-    }
+   can all appear differently in photos.
+*/
 
-    return /\d/.test(text);
+function isBluePixel(r,g,b){
+
+    const blueStrength =
+        b - Math.max(r,g);
+
+    const blueDominance =
+        b > r * 1.18 &&
+        b > g * 1.03;
+
+    const darkBlue =
+        b > 55 &&
+        b > r * 1.25 &&
+        b >= g * 0.95;
+
+    const normalBlue =
+        b > 90 &&
+        blueStrength > 18 &&
+        blueDominance;
+
+    return darkBlue || normalBlue;
 }
 
 
-/* =========================
-   GET NUMERIC WORDS
-========================= */
+/* =====================================================
+   CREATE BLUE MASK
+===================================================== */
 
-function numericWords(row){
+function createBlueMask(sourceCanvas){
 
-    return row.words.filter(w =>
-        isNumericWord(wordText(w))
+    const w =
+        sourceCanvas.width;
+
+    const h =
+        sourceCanvas.height;
+
+    const srcCtx =
+        sourceCanvas.getContext("2d");
+
+    const imageData =
+        srcCtx.getImageData(
+            0,
+            0,
+            w,
+            h
+        );
+
+    const data =
+        imageData.data;
+
+    const mask =
+        document.createElement("canvas");
+
+    mask.width=w;
+    mask.height=h;
+
+    const maskCtx =
+        mask.getContext("2d");
+
+    const output =
+        maskCtx.createImageData(w,h);
+
+    for(
+        let i=0;
+        i<data.length;
+        i+=4
+    ){
+
+        const r=data[i];
+        const g=data[i+1];
+        const b=data[i+2];
+
+        if(isBluePixel(r,g,b)){
+
+            output.data[i]=0;
+            output.data[i+1]=0;
+            output.data[i+2]=0;
+            output.data[i+3]=255;
+
+        }else{
+
+            output.data[i]=255;
+            output.data[i+1]=255;
+            output.data[i+2]=255;
+            output.data[i+3]=255;
+
+        }
+
+    }
+
+    maskCtx.putImageData(
+        output,
+        0,
+        0
     );
 
+    return mask;
 }
 
 
-/* =========================
-   CHECK STANDARD MIN/MAX
-========================= */
+/* =====================================================
+   BLUE OCR
+===================================================== */
 
-function checkStandard(min,max,measured){
+async function ocrBlueInk(canvas){
 
-    if(
-        min === null ||
-        max === null ||
-        measured === null
-    ){
-        return null;
-    }
-
-    if(min > max){
-        return null;
-    }
-
-    return (
-        measured >= min &&
-        measured <= max
+    setStatus(
+        "Detecting blue operator handwriting..."
     );
 
+    const blueMask =
+        createBlueMask(canvas);
+
+    const result =
+        await Tesseract.recognize(
+            blueMask,
+            "eng",
+            {
+                logger:m=>{
+
+                    if(
+                        m.status ===
+                        "recognizing text"
+                    ){
+
+                        setStatus(
+                            "Blue ink OCR: " +
+                            Math.round(
+                                (m.progress||0)*100
+                            ) +
+                            "%"
+                        );
+
+                    }
+
+                }
+            }
+        );
+
+    const words =
+        result.data.words || [];
+
+    return {
+        mask:blueMask,
+        words:words,
+        text:result.data.text || ""
+    };
 }
 
 
-/* =========================
-   ANALYZE ROW
-========================= */
+/* =====================================================
+   NORMAL OCR
+===================================================== */
 
-function analyzeRow(row,columnInfo){
+async function ocrFull(canvas){
 
-    const text = row.text;
+    setStatus(
+        "Reading printed report..."
+    );
 
-    if(!looksLikeDimensionRow(text)){
+    const result =
+        await Tesseract.recognize(
+            canvas,
+            "eng",
+            {
+                logger:m=>{
+
+                    if(
+                        m.status ===
+                        "recognizing text"
+                    ){
+
+                        setStatus(
+                            "Report OCR: " +
+                            Math.round(
+                                (m.progress||0)*100
+                            ) +
+                            "%"
+                        );
+
+                    }
+
+                }
+            }
+        );
+
+    return result.data;
+}
+
+
+/* =====================================================
+   FIND SPECIFICATION ROW
+===================================================== */
+
+function getRowNumberValues(row){
+
+    const values=[];
+
+    row.words.forEach(w=>{
+
+        if(!numericWord(w))
+            return;
+
+        const n =
+            cleanNumber(wordText(w));
+
+        if(n!==null){
+
+            values.push({
+                value:n,
+                word:w
+            });
+
+        }
+
+    });
+
+    return values;
+}
+
+
+/* =====================================================
+   FIND MIN / MAX
+===================================================== */
+
+function findLimits(row){
+
+    const text =
+        row.text.toUpperCase();
+
+    const values =
+        getRowNumberValues(row);
+
+    if(values.length<2)
         return null;
-    }
-
-    const nums = numericWords(row);
-
-    if(nums.length < 2){
-        return null;
-    }
 
 
     /*
-       Remove obvious row number
-       such as:
-       10 BONNET BORE...
+       Explicit MIN / MAX wording
     */
-
-    let candidates = [...nums];
 
     if(
-        candidates.length >= 2 &&
-        parseFloat(wordText(candidates[0])) <= 100 &&
-        wordCenterX(candidates[0]) <
-        wordCenterX(candidates[1])
+        text.includes("MIN") &&
+        text.includes("MAX")
     ){
-        candidates.shift();
-    }
-
-
-    /*
-       Sort by X position.
-       In the report the normal order is:
-
-       MIN | MAX | MEASURED
-    */
-
-    candidates.sort(
-        (a,b) =>
-            wordCenterX(a) -
-            wordCenterX(b)
-    );
-
-
-    if(candidates.length < 3){
 
         /*
-          Minimum-only rows.
-        Example:
-          TOTAL HEIGHT
-          330.70 MIN
-          337.60
+           Normally:
+           MIN MAX MEASURED
+
+           Use first three printed numbers.
         */
 
-        if(text.toUpperCase().includes("MIN")){
+        if(values.length>=2){
 
-            const numbers =
-                extractNumbers(text);
+            const min =
+                values[0].value;
+
+            const max =
+                values[1].value;
+
+            if(min<=max){
+
+                return {
+                    min,
+                    max
+                };
+
+            }
+
+        }
+
+    }
+
+
+    /*
+       Range pattern
+
+       Example:
+       109.78 -   extractNumbers(text);
 
             if(numbers.length >= 2){
 
