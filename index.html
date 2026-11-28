@@ -15,32 +15,29 @@
 
 body{
     margin:0;
-    padding:20px;
+    padding:15px;
     background:#f2f4f7;
     font-family:Arial,sans-serif;
-    color:#222;
 }
 
 .container{
-    max-width:700px;
+    max-width:750px;
     margin:auto;
     background:white;
     padding:20px;
     border-radius:12px;
-    box-shadow:0 2px 10px rgba(0,0,0,0.1);
+    box-shadow:0 2px 10px rgba(0,0,0,.1);
 }
 
 h2{
     text-align:center;
-    margin-top:0;
 }
 
-input[type="file"]{
+input{
     width:100%;
     padding:12px;
     border:1px solid #ccc;
     border-radius:8px;
-    background:#fafafa;
 }
 
 button{
@@ -51,7 +48,6 @@ button{
     border-radius:8px;
     font-size:17px;
     font-weight:bold;
-    cursor:pointer;
 }
 
 #scanBtn{
@@ -65,11 +61,11 @@ button{
 }
 
 button:disabled{
-    opacity:0.5;
+    opacity:.5;
 }
 
 #status{
-    margin-top:18px;
+    margin-top:15px;
     padding:12px;
     background:#eee;
     border-radius:8px;
@@ -78,23 +74,15 @@ button:disabled{
 }
 
 #result{
-    margin-top:15px;
+    margin-top:20px;
+    text-align:center;
 }
 
-#result img{
+canvas{
     width:100%;
     height:auto;
-    display:block;
     border:1px solid #ccc;
     border-radius:8px;
-}
-
-.message{
-    padding:15px;
-    background:#fafafa;
-    border:1px solid #ddd;
-    border-radius:8px;
-    text-align:center;
 }
 </style>
 </head>
@@ -129,143 +117,382 @@ button:disabled{
 
 <script>
 
-const fileInput = document.getElementById("fileInput");
-const scanBtn = document.getElementById("scanBtn");
-const clearBtn = document.getElementById("clearBtn");
-const statusBox = document.getElementById("status");
-const resultBox = document.getElementById("result");
+const fileInput =
+    document.getElementById("fileInput");
+
+const scanBtn =
+    document.getElementById("scanBtn");
+
+const clearBtn =
+    document.getElementById("clearBtn");
+
+const statusBox =
+    document.getElementById("status");
+
+const resultBox =
+    document.getElementById("result");
 
 
-/* FILE SELECT */
+/* ================================
+   LOAD IMAGE
+================================ */
 
-fileInput.addEventListener("change", function(){
+function loadImage(file){
 
-    if(fileInput.files.length > 0){
+    return new Promise((resolve,reject)=>{
 
-        statusBox.innerText =
-            "FILE SELECTED: " +
-            fileInput.files[0].name;
-
-    }else{
-
-        statusBox.innerText = "READY";
-
-    }
-
-});
-
-
-/* SCAN */
-
-scanBtn.addEventListener("click", async function(){
-
-    const file = fileInput.files[0];
-
-    if(!file){
-
-        statusBox.innerText =
-            "PLEASE SELECT REPORT";
-
-        alert("Please select JPG or PNG report");
-
-        return;
-    }
-
-    try{
-
-        scanBtn.disabled = true;
-
-        resultBox.innerHTML = "";
-
-        statusBox.innerText =
-            "STARTING SCAN...";
-
-
-        const result =
-            await Tesseract.recognize(
-                file,
-                "eng",
-                {
-                    logger: function(info){
-
-                        if(info.status){
-
-                            let msg = info.status;
-
-                            if(info.progress !== undefined){
-
-                                msg +=
-                                    " " +
-                                    Math.round(
-                                        info.progress * 100
-                                    ) +
-                                    "%";
-                            }
-
-                            statusBox.innerText = msg;
-                        }
-                    }
-                }
-            );
-
-
-        /* SCAN SUCCESS */
-
-        statusBox.innerText =
-            "SCAN COMPLETE";
-
-
-        /* SHOW ORIGINAL REPORT */
-
-        const imageURL =
+        const url =
             URL.createObjectURL(file);
 
-        const image =
-            document.createElement("img");
+        const img =
+            new Image();
 
-        image.src = imageURL;
+        img.onload = function(){
 
-        image.alt =
-            "Inspection Report";
+            URL.revokeObjectURL(url);
 
-        resultBox.appendChild(image);
+            resolve(img);
+
+        };
+
+        img.onerror = reject;
+
+        img.src = url;
+
+    });
+
+}
 
 
-    }catch(error){
+/* ================================
+   FIND BLUE PIXELS
+================================ */
 
-        console.error(error);
+function findBlueRegions(img){
 
-        statusBox.innerText =
-            "SCAN ERROR";
+    const maxWidth = 1400;
 
-        resultBox.innerHTML =
-            '<div class="message">' +
-            'Unable to scan this report.' +
-            '</div>';
+    let scale = 1;
 
-    }finally{
+    if(img.width > maxWidth){
 
-        scanBtn.disabled = false;
+        scale =
+            maxWidth / img.width;
 
     }
 
-});
+    const width =
+        Math.round(img.width * scale);
+
+    const height =
+        Math.round(img.height * scale);
+
+    const temp =
+        document.createElement("canvas");
+
+    temp.width = width;
+    temp.height = height;
+
+    const ctx =
+        temp.getContext("2d");
+
+    ctx.drawImage(
+        img,
+        0,
+        0,
+        width,
+        height
+    );
+
+    const data =
+        ctx.getImageData(
+            0,
+            0,
+            width,
+            height
+        ).data;
+
+    const visited =
+        new Uint8Array(width * height);
+
+    const regions = [];
+
+    function isBlue(x,y){
+
+        const i =
+            (y * width + x) * 4;
+
+        const r = data[i];
+        const g = data[i+1];
+        const b = data[i+2];
+
+        /*
+           Blue ink:
+           blue channel clearly stronger
+           than red channel.
+        */
+
+        return (
+            b > 80 &&
+            b > r * 1.15 &&
+            b > g * 1.02 &&
+            (b-r) > 20
+        );
+
+    }
 
 
-/* CLEAR */
+    /*
+       Connected-component search
+    */
 
-clearBtn.addEventListener("click", function(){
+    for(let y=0;y<height;y++){
 
-    fileInput.value = "";
+        for(let x=0;x<width;x++){
 
-    resultBox.innerHTML = "";
+            const index =
+                y * width + x;
 
-    statusBox.innerText =
-        "READY";
+            if(visited[index]){
+                continue;
+            }
 
-});
+            if(!isBlue(x,y)){
+                continue;
+            }
 
-</script>
+            const queue = [[x,y]];
 
-</body>
-</html>
+            visited[index] = 1;
+
+            let minX=x;
+            let maxX=x;
+            let minY=y;
+            let maxY=y;
+
+            let count=0;
+
+            while(queue.length){
+
+                const [cx,cy] =
+                    queue.pop();
+
+                count++;
+
+                if(cx<minX) minX=cx;
+                if(cx>maxX) maxX=cx;
+                if(cy<minY) minY=cy;
+                if(cy>maxY) maxY=cy;
+
+
+                const neighbors = [
+
+                    [cx+1,cy],
+                    [cx-1,cy],
+                    [cx,cy+1],
+                    [cx,cy-1]
+
+                ];
+
+
+                for(const [nx,ny] of neighbors){
+
+                    if(
+                        nx<0 ||
+                        ny<0 ||
+                        nx>=width ||
+                        ny>=height
+                    ){
+                        continue;
+                    }
+
+                    const ni =
+                        ny * width + nx;
+
+                    if(visited[ni]){
+                        continue;
+                    }
+
+                    if(isBlue(nx,ny)){
+
+                        visited[ni]=1;
+
+                        queue.push([
+                            nx,
+                            ny
+                        ]);
+
+                    }
+
+                }
+
+            }
+
+
+            /*
+               Ignore tiny blue noise.
+            */
+
+            const boxWidth =
+                maxX-minX+1;
+
+            const boxHeight =
+                maxY-minY+1;
+
+            if(
+                count >= 8 &&
+                boxWidth >= 3 &&
+                boxHeight >= 3 &&
+                boxWidth < width*0.3 &&
+                boxHeight < height*0.15
+            ){
+
+                regions.push({
+
+                    x:minX/scale,
+                    y:minY/scale,
+                    w:boxWidth/scale,
+                    h:boxHeight/scale,
+                    pixels:count
+
+                });
+
+            }
+
+        }
+
+    }
+
+
+    return regions;
+
+}
+
+
+/* ================================
+   MERGE NEARBY BLUE COMPONENTS
+================================ */
+
+function mergeRegions(regions){
+
+    if(regions.length===0){
+        return [];
+    }
+
+    let result =
+        regions.map(r=>({...r}));
+
+    let changed=true;
+
+    while(changed){
+
+        changed=false;
+
+        outer:
+
+        for(let i=0;i<result.length;i++){
+
+            for(let j=i+1;j<result.length;j++){
+
+                const a=result[i];
+                const b=result[j];
+
+                const ax2=a.x+a.w;
+                const bx2=b.x+b.w;
+
+                const ay2=a.y+a.h;
+                const by2=b.y+b.h;
+
+                const horizontalGap =
+                    Math.max(
+                        0,
+                        Math.max(a.x,b.x) -
+                        Math.min(ax2,bx2)
+                    );
+
+                const verticalGap =
+                    Math.max(
+                        0,
+                        Math.max(a.y,b.y) -
+                        Math.min(ay2,by2)
+                    );
+
+                const close =
+                    horizontalGap < 35 &&
+                    verticalGap < 25;
+
+                if(close){
+
+                    const x =
+                        Math.min(a.x,b.x);
+
+                    const y =
+                        Math.min(a.y,b.y);
+
+                    const x2 =
+                        Math.max(ax2,bx2);
+
+                    const y2 =
+                        Math.max(ay2,by2);
+
+                    result[i]={
+                        x:x,
+                        y:y,
+                        w:x2-x,
+                        h:y2-y,
+                        pixels:
+                            a.pixels+b.pixels
+                    };
+
+                    result.splice(j,1);
+
+                    changed=true;
+
+                    break outer;
+
+                }
+
+            }
+
+        }
+
+    }
+
+    return result;
+
+}
+
+
+/* ================================
+   DRAW RED CIRCLES
+================================ */
+
+function drawResult(img,regions){
+
+    const canvas =
+        document.createElement("canvas");
+
+    canvas.width =
+        img.naturalWidth || img.width;
+
+    canvas.height =
+        img.naturalHeight || img.height;
+
+    const ctx =
+        canvas.getContext("2d");
+
+    ctx.drawImage(
+        img,
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+
+    /*
+       Red circles around detected
+       blue handwriting.
+    */
+
+    ctx.strokeStyle = "red
