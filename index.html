@@ -1,540 +1,887 @@
-<!DOCTYPE html>  <html lang="en">  
-<head>  
-<meta charset="UTF-8">  
-<meta name="viewport" content="width=device-width, initial-scale=1.0">  <title>GTN Inspection Report Scanner</title>  <style>  
-*{  
-    box-sizing:border-box;  
-}  
-  
-body{  
-    margin:0;  
-    padding:15px;  
-    background:#f2f4f7;  
-    font-family:Arial,sans-serif;  
-}  
-  
-.container{  
-    max-width:700px;  
-    margin:auto;  
-    background:white;  
-    padding:20px;  
-    border-radius:12px;  
-    box-shadow:0 2px 10px rgba(0,0,0,.1);  
-}  
-  
-h2{  
-    text-align:center;  
-}  
-  
-input{  
-    width:100%;  
-    padding:12px;  
-    border:1px solid #ccc;  
-    border-radius:8px;  
-}  
-  
-button{  
-    width:100%;  
-    padding:15px;  
-    margin-top:12px;  
-    border:0;  
-    border-radius:8px;  
-    font-size:17px;  
-    font-weight:bold;  
-}  
-  
-#scanBtn{  
-    background:#1976d2;  
-    color:white;  
-}  
-  
-#clearBtn{  
-    background:#777;  
-    color:white;  
-}  
-  
-button:disabled{  
-    opacity:.5;  
-}  
-  
-#status{  
-    margin-top:15px;  
-    padding:12px;  
-    background:#eee;  
-    border-radius:8px;  
-    text-align:center;  
-    font-weight:bold;  
-}  
-  
-#result{  
-    margin-top:20px;  
-}  
-  
-canvas{  
-    width:100%;  
-    height:auto;  
-    display:block;  
-    border:1px solid #ccc;  
-    border-radius:8px;  
-}  
-</style>  </head>  <body>  <div class="container">  <h2>GTN Inspection Report Scanner</h2>  <input
-type="file"
-id="fileInput"
-accept="image/jpeg,image/png,image/jpg"
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-> 
+<title>GTN Inspection Report Scanner</title>
 
-<button id="scanBtn">  
-    SCAN REPORTS  
-</button>  <button id="clearBtn">  
-    CLEAR  
-</button>  <div id="status">  
-    READY  
-</div>  <div id="result"></div>  </div>  <script>  
-  
-const fileInput =  
-    document.getElementById("fileInput");  
-  
-const scanBtn =  
-    document.getElementById("scanBtn");  
-  
-const clearBtn =  
-    document.getElementById("clearBtn");  
-  
-const statusBox =  
-    document.getElementById("status");  
-  
-const resultBox =  
-    document.getElementById("result");  
-  
-  
-/* =========================  
-   LOAD IMAGE  
-========================= */  
-  
-function loadImage(file){  
-  
-    return new Promise(function(resolve,reject){  
-  
-        const url =  
-            URL.createObjectURL(file);  
-  
-        const img =  
-            new Image();  
-  
-        img.onload=function(){  
-  
-            URL.revokeObjectURL(url);  
-  
-            resolve(img);  
-  
-        };  
-  
-        img.onerror=reject;  
-  
-        img.src=url;  
-  
-    });  
-  
-}  
-  
-  
-/* =========================  
-   FIND BLUE COMPONENTS  
-========================= */  
-  
-function findBlueComponents(img){  
-  
-    const maxWidth=1000;  
-  
-    let scale=1;  
-  
-    if(img.width>maxWidth){  
-  
-        scale=  
-            maxWidth/img.width;  
-  
-    }  
-  
-    const width=  
-        Math.round(img.width*scale);  
-  
-    const height=  
-        Math.round(img.height*scale);  
-  
-  
-    const canvas=  
-        document.createElement("canvas");  
-  
-    canvas.width=width;  
-    canvas.height=height;  
-  
-  
-    const ctx=  
-        canvas.getContext("2d");  
-  
-    ctx.drawImage(  
-        img,  
-        0,  
-        0,  
-        width,  
-        height  
-    );  
-  
-  
-    const imageData=  
-        ctx.getImageData(  
-            0,  
-            0,  
-            width,  
-            height  
-        );  
-  
-    const data=  
-        imageData.data;  
-  
-  
-    /*  
-       Use a small grid.  
-       This makes the mobile scan lighter.  
-    */  
-  
-    const step=3;  
-  
-    const gw=  
-        Math.ceil(width/step);  
-  
-    const gh=  
-        Math.ceil(height/step);  
-  
-  
-    const blue=  
-        new Uint8Array(gw*gh);  
-  
-  
-    function isBlue(x,y){  
-  
-        const px=  
-            Math.min(  
-                width-1,  
-                x*step  
-            );  
-  
-        const py=  
-            Math.min(  
-                height-1,  
-                y*step  
-            );  
-  
-  
-        const i=  
-            (py*width+px)*4;  
-  
-  
-        const r=data[i];  
-        const g=data[i+1];  
-        const b=data[i+2];  
-  
-  
-        /*  
-           Blue ink detection.  
-        */  
-  
-        return(  
-            b>80 &&  
-            b>r+20 &&  
-            b>g+5  
-        );  
-  
-    }  
-  
-  
-    /*  
-       Create blue map  
-    */  
-  
-    for(let y=0;y<gh;y++){  
-  
-        for(let x=0;x<gw;x++){  
-  
-            if(isBlue(x,y)){  
-  
-                blue[y*gw+x]=1;  
-  
-            }  
-  
-        }  
-  
-    }  
-  
-  
-    const visited=  
-        new Uint8Array(gw*gh);  
-  
-    const regions=[];  
-  
-  
-    /*  
-       Connected components  
-    */  
-  
-    for(let y=0;y<gh;y++){  
-  
-        for(let x=0;x<gw;x++){  
-  
-            const start=  
-                y*gw+x;  
-  
-  
-            if(!blue[start] ||  
-               visited[start]){  
-  
-                continue;  
-  
-            }  
-  
-  
-            const queue=[  
-                [x,y]  
-            ];  
-  
-            visited[start]=1;  
-  
-  
-            let minX=x;  
-            let maxX=x;  
-            let minY=y;  
-            let maxY=y;  
-  
-            let pixels=0;  
-  
-  
-            while(queue.length>0){  
-  
-                const current=  
-                    queue.pop();  
-  
-                const cx=current[0];  
-                const cy=current[1];  
-  
-                pixels++;  
-  
-  
-                if(cx<minX)minX=cx;  
-                if(cx>maxX)maxX=cx;  
-                if(cy<minY)minY=cy;  
-                if(cy>maxY)maxY=cy;  
-  
-  
-                /*  
-                   8-direction search  
-                */  
-  
-                for(  
-                    let dy=-1;  
-                    dy<=1;  
-                    dy++  
-                ){  
-  
-                    for(  
-                        let dx=-1;  
-                        dx<=1;  
-                        dx++  
-                    ){  
-  
-                        if(  
-                            dx===0 &&  
-                            dy===0  
-                        ){  
-                            continue;  
-                        }  
-  
-  
-                        const nx=cx+dx;  
-                        const ny=cy+dy;  
-  
-  
-                        if(  
-                            nx<0 ||  
-                            ny<0 ||  
-                            nx>=gw ||  
-                            ny>=gh  
-                        ){  
-                            continue;  
-                        }  
-  
-  
-                        const ni=  
-                            ny*gw+nx;  
-  
-  
-                        if(  
-                            blue[ni] &&  
-                            !visited[ni]  
-                        ){  
-  
-                            visited[ni]=1;  
-  
-                            queue.push([  
-                                nx,  
-                                ny  
-                            ]);  
-  
-                        }  
-  
-                    }  
-  
-                }  
-  
-            }  
-  
-  
-            const rw=  
-                maxX-minX+1;  
-  
-            const rh=  
-                maxY-minY+1;  
-  
-  
-            /*  
-               Remove tiny noise.  
-            */  
-  
-            if(  
-                pixels>=4 &&  
-                rw>=2 &&  
-                rh>=2  
-            ){  
-  
-                regions.push({  
-  
-                    x:minX*step/scale,  
-  
-                    y:minY*step/scale,  
-  
-                    w:rw*step/scale,  
-  
-                    h:rh*step/scale,  
-  
-                    pixels:pixels  
-  
-                });  
-  
-            }  
-  
-        }  
-  
-    }  
-  
-  
-    return regions;  
-  
-}  
-  
-  
-/* =========================  
-   MERGE LETTER PARTS  
-========================= */  
-  
-function mergeCloseRegions(regions){  
-  
-    let result=  
-        regions.map(function(r){  
-  
-            return{  
-                x:r.x,  
-                y:r.y,  
-                w:r.w,  
-                h:r.h,  
-                pixels:r.pixels  
-            };  
-  
-        });  
-  
-  
-    let changed=true;  
-  
-  
-    while(changed){  
-  
-        changed=false;  
-  
-  
-        for(  
-            let i=0;  
-            i<result.length;  
-            i++  
-        ){  
-  
-            for(  
-                let j=i+1;  
-                j<result.length;  
-                j++  
-            ){  
-  
-                const a=result[i];  
-                const b=result[j];  
-  
-  
-                const ax2=a.x+a.w;  
-                const ay2=a.y+a.h;  
-  
-                const bx2=b.x+b.w;  
-                const by2=b.y+b.h;  
-  
-  
-                const horizontalGap=  
-                    Math.max(  
-                        0,  
-                        Math.max(a.x,b.x)-  
-                        Math.min(ax2,bx2)  
-                    );  
-  
-  
-                const verticalGap=  
-                    Math.max(  
-                        0,  
-                        Math.max(a.y,b.y)-  
-                        Math.min(ay2,by2)  
-                    );  
-  
-  
-                /*  
-                   Join parts that belong  
-                   to the same handwritten  
-                   number.  
-                */  
-  
-                if(  
-                    horizontalGap<=18 &&  
-                    verticalGap<=12 &&  
-                    Math.abs(  
-                        (a.y+a.h/2)-  
-                        (b.y+b.h/2)  
-                    )<35  
-                ){  
-  
-                    const x=  
-                        Math.min(a.x,b.x);  
-  
-                    const y=  
-                        Math.min(a.y,b.y);  
-  
-                    const x2=  
-                        Math.max(ax2,bx2);  
-  
-                    const y2=  
-                        Math.max(ay2,by2);  
-  
-  
-                    result[i]={  
-  
-                        x:x,  
-                        y:y,  
-                        w:x2-x,  
-                        h:y2-y,  
-  
-                        pixels:  
+<style>
+*{
+    box-sizing:border-box;
+}
+
+body{
+    margin:0;
+    padding:15px;
+    background:#f2f4f7;
+    font-family:Arial,sans-serif;
+}
+
+.container{
+    max-width:700px;
+    margin:auto;
+    background:white;
+    padding:20px;
+    border-radius:12px;
+    box-shadow:0 2px 10px rgba(0,0,0,.1);
+}
+
+h2{
+    text-align:center;
+}
+
+input{
+    width:100%;
+    padding:12px;
+    border:1px solid #ccc;
+    border-radius:8px;
+}
+
+button{
+    width:100%;
+    padding:15px;
+    margin-top:12px;
+    border:0;
+    border-radius:8px;
+    font-size:17px;
+    font-weight:bold;
+}
+
+#scanBtn{
+    background:#1976d2;
+    color:white;
+}
+
+#clearBtn{
+    background:#777;
+    color:white;
+}
+
+button:disabled{
+    opacity:.5;
+}
+
+#status{
+    margin-top:15px;
+    padding:12px;
+    background:#eee;
+    border-radius:8px;
+    text-align:center;
+    font-weight:bold;
+}
+
+#result{
+    margin-top:20px;
+}
+
+canvas{
+    width:100%;
+    height:auto;
+    display:block;
+    border:1px solid #ccc;
+    border-radius:8px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>GTN Inspection Report Scanner</h2>
+
+<input
+    type="file"
+    id="fileInput"
+    accept="image/jpeg,image/png,image/jpg"
+>
+
+<button id="scanBtn">
+    SCAN REPORTS
+</button>
+
+<button id="clearBtn">
+    CLEAR
+</button>
+
+<div id="status">
+    READY
+</div>
+
+<div id="result"></div>
+
+</div>
+
+<script>
+
+const fileInput =
+    document.getElementById("fileInput");
+
+const scanBtn =
+    document.getElementById("scanBtn");
+
+const clearBtn =
+    document.getElementById("clearBtn");
+
+const statusBox =
+    document.getElementById("status");
+
+const resultBox =
+    document.getElementById("result");
+
+
+/* =========================
+   LOAD IMAGE
+========================= */
+
+function loadImage(file){
+
+    return new Promise(function(resolve,reject){
+
+        const url =
+            URL.createObjectURL(file);
+
+        const img =
+            new Image();
+
+        img.onload=function(){
+
+            URL.revokeObjectURL(url);
+
+            resolve(img);
+
+        };
+
+        img.onerror=reject;
+
+        img.src=url;
+
+    });
+
+}
+
+
+/* =========================
+   FIND BLUE COMPONENTS
+========================= */
+
+function findBlueComponents(img){
+
+    const maxWidth=1000;
+
+    let scale=1;
+
+    if(img.width>maxWidth){
+
+        scale=
+            maxWidth/img.width;
+
+    }
+
+    const width=
+        Math.round(img.width*scale);
+
+    const height=
+        Math.round(img.height*scale);
+
+
+    const canvas=
+        document.createElement("canvas");
+
+    canvas.width=width;
+    canvas.height=height;
+
+
+    const ctx=
+        canvas.getContext("2d");
+
+    ctx.drawImage(
+        img,
+        0,
+        0,
+        width,
+        height
+    );
+
+
+    const imageData=
+        ctx.getImageData(
+            0,
+            0,
+            width,
+            height
+        );
+
+    const data=
+        imageData.data;
+
+
+    const step=3;
+
+    const gw=
+        Math.ceil(width/step);
+
+    const gh=
+        Math.ceil(height/step);
+
+
+    const blue=
+        new Uint8Array(gw*gh);
+
+
+    function isBlue(x,y){
+
+        const px=
+            Math.min(
+                width-1,
+                x*step
+            );
+
+        const py=
+            Math.min(
+                height-1,
+                y*step
+            );
+
+
+        const i=
+            (py*width+px)*4;
+
+
+        const r=data[i];
+        const g=data[i+1];
+        const b=data[i+2];
+
+
+        return(
+            b>80 &&
+            b>r+20 &&
+            b>g+5
+        );
+
+    }
+
+
+    for(let y=0;y<gh;y++){
+
+        for(let x=0;x<gw;x++){
+
+            if(isBlue(x,y)){
+
+                blue[y*gw+x]=1;
+
+            }
+
+        }
+
+    }
+
+
+    const visited=
+        new Uint8Array(gw*gh);
+
+    const regions=[];
+
+
+    for(let y=0;y<gh;y++){
+
+        for(let x=0;x<gw;x++){
+
+            const start=
+                y*gw+x;
+
+
+            if(!blue[start] ||
+               visited[start]){
+
+                continue;
+
+            }
+
+
+            const queue=[
+                [x,y]
+            ];
+
+            visited[start]=1;
+
+
+            let minX=x;
+            let maxX=x;
+            let minY=y;
+            let maxY=y;
+
+            let pixels=0;
+
+
+            while(queue.length>0){
+
+                const current=
+                    queue.pop();
+
+                const cx=current[0];
+                const cy=current[1];
+
+                pixels++;
+
+
+                if(cx<minX)minX=cx;
+                if(cx>maxX)maxX=cx;
+                if(cy<minY)minY=cy;
+                if(cy>maxY)maxY=cy;
+
+
+                for(
+                    let dy=-1;
+                    dy<=1;
+                    dy++
+                ){
+
+                    for(
+                        let dx=-1;
+                        dx<=1;
+                        dx++
+                    ){
+
+                        if(
+                            dx===0 &&
+                            dy===0
+                        ){
+                            continue;
+                        }
+
+
+                        const nx=cx+dx;
+                        const ny=cy+dy;
+
+
+                        if(
+                            nx<0 ||
+                            ny<0 ||
+                            nx>=gw ||
+                            ny>=gh
+                        ){
+                            continue;
+                        }
+
+
+                        const ni=
+                            ny*gw+nx;
+
+
+                        if(
+                            blue[ni] &&
+                            !visited[ni]
+                        ){
+
+                            visited[ni]=1;
+
+                            queue.push([
+                                nx,
+                                ny
+                            ]);
+
+                        }
+
+                    }
+
+                }
+
+            }
+
+
+            const rw=
+                maxX-minX+1;
+
+            const rh=
+                maxY-minY+1;
+
+
+            if(
+                pixels>=4 &&
+                rw>=2 &&
+                rh>=2
+            ){
+
+                regions.push({
+
+                    x:minX*step/scale,
+
+                    y:minY*step/scale,
+
+                    w:rw*step/scale,
+
+                    h:rh*step/scale,
+
+                    pixels:pixels
+
+                });
+
+            }
+
+        }
+
+    }
+
+
+    return regions;
+
+}
+
+
+/* =========================
+   MERGE LETTER PARTS
+========================= */
+
+function mergeCloseRegions(regions){
+
+    let result=
+        regions.map(function(r){
+
+            return{
+                x:r.x,
+                y:r.y,
+                w:r.w,
+                h:r.h,
+                pixels:r.pixels
+            };
+
+        });
+
+
+    let changed=true;
+
+
+    while(changed){
+
+        changed=false;
+
+
+        for(
+            let i=0;
+            i<result.length;
+            i++
+        ){
+
+            for(
+                let j=i+1;
+                j<result.length;
+                j++
+            ){
+
+                const a=result[i];
+                const b=result[j];
+
+
+                const ax2=a.x+a.w;
+                const ay2=a.y+a.h;
+
+                const bx2=b.x+b.w;
+                const by2=b.y+b.h;
+
+
+                const horizontalGap=
+                    Math.max(
+                        0,
+                        Math.max(a.x,b.x)-
+                        Math.min(ax2,bx2)
+                    );
+
+
+                const verticalGap=
+                    Math.max(
+                        0,
+                        Math.max(a.y,b.y)-
+                        Math.min(ay2,by2)
+                    );
+
+
+                if(
+                    horizontalGap<=18 &&
+                    verticalGap<=12 &&
+                    Math.abs(
+                        (a.y+a.h/2)-
+                        (b.y+b.h/2)
+                    )<35
+                ){
+
+                    const x=
+                        Math.min(a.x,b.x);
+
+                    const y=
+                        Math.min(a.y,b.y);
+
+                    const x2=
+                        Math.max(ax2,bx2);
+
+                    const y2=
+                        Math.max(ay2,by2);
+
+
+                    result[i]={
+
+                        x:x,
+                        y:y,
+                        w:x2-x,
+                        h:y2-y,
+
+                        pixels:
+                            a.pixels+b.pixels
+
+                    };
+
+
+                    result.splice(j,1);
+
+                    changed=true;
+
+                    break;
+
+                }
+
+            }
+
+            if(changed)break;
+
+        }
+
+    }
+
+
+    return result;
+
+}
+
+
+/* =========================
+   REMOVE HUGE AREAS
+========================= */
+
+function cleanRegions(regions,img){
+
+    return regions.filter(function(r){
+
+        const area=
+            r.w*r.h;
+
+
+        const imageArea=
+            img.width*img.height;
+
+
+        if(
+            r.w>img.width*0.15 ||
+            r.h>img.height*0.08
+        ){
+
+            return false;
+
+        }
+
+
+        if(
+            area<25 ||
+            area>imageArea*0.01
+        ){
+
+            return false;
+
+        }
+
+
+        return true;
+
+    });
+
+}
+
+
+/* =========================
+   DRAW RED CIRCLES + NUMBER
+========================= */
+
+function drawResult(img,regions){
+
+    const canvas=
+        document.createElement("canvas");
+
+
+    canvas.width=
+        img.naturalWidth ||
+        img.width;
+
+    canvas.height=
+        img.naturalHeight ||
+        img.height;
+
+
+    const ctx=
+        canvas.getContext("2d");
+
+
+    ctx.drawImage(
+        img,
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+
+    ctx.strokeStyle="red";
+
+    ctx.lineWidth=
+        Math.max(
+            4,
+            canvas.width/350
+        );
+
+
+    regions.forEach(function(r,index){
+
+        const pad=
+            Math.max(
+                7,
+                Math.min(
+                    20,
+                    Math.max(
+                        r.w,
+                        r.h
+                    )*0.25
+                )
+            );
+
+
+        const x=
+            r.x-pad;
+
+        const y=
+            r.y-pad;
+
+        const w=
+            r.w+pad*2;
+
+        const h=
+            r.h+pad*2;
+
+
+        const cx=
+            x+w/2;
+
+        const cy=
+            y+h/2;
+
+
+        /* RED CIRCLE */
+
+        ctx.beginPath();
+
+        ctx.ellipse(
+            cx,
+            cy,
+            Math.max(w/2,12),
+            Math.max(h/2,10),
+            0,
+            0,
+            Math.PI*2
+        );
+
+        ctx.stroke();
+
+
+        /* =====================
+           NUMBER
+        ===================== */
+
+        ctx.fillStyle="red";
+
+        ctx.font=
+            "bold "+
+            Math.max(
+                18,
+                canvas.width/45
+            )+
+            "px Arial";
+
+        ctx.textAlign="center";
+
+        ctx.textBaseline="middle";
+
+
+        ctx.fillText(
+            String(index+1),
+            cx,
+            y-12
+        );
+
+    });
+
+
+    resultBox.innerHTML="";
+
+    resultBox.appendChild(canvas);
+
+}
+
+
+/* =========================
+   FILE SELECT
+========================= */
+
+fileInput.addEventListener(
+    "change",
+    function(){
+
+        if(fileInput.files.length>0){
+
+            statusBox.innerText=
+                "FILE SELECTED: "+
+                fileInput.files[0].name;
+
+        }
+
+    }
+);
+
+
+/* =========================
+   SCAN
+========================= */
+
+scanBtn.addEventListener(
+    "click",
+    async function(){
+
+        const file=
+            fileInput.files[0];
+
+
+        if(!file){
+
+            alert(
+                "Please select JPG or PNG report"
+            );
+
+            statusBox.innerText=
+                "PLEASE SELECT REPORT";
+
+            return;
+
+        }
+
+
+        try{
+
+            scanBtn.disabled=true;
+
+            resultBox.innerHTML="";
+
+
+            statusBox.innerText=
+                "LOADING REPORT...";
+
+
+            const img=
+                await loadImage(file);
+
+
+            statusBox.innerText=
+                "FINDING BLUE VALUES...";
+
+
+            let regions=
+                findBlueComponents(img);
+
+
+            statusBox.innerText=
+                "SEPARATING BLUE VALUES...";
+
+
+            regions=
+                mergeCloseRegions(regions);
+
+
+            regions=
+                cleanRegions(
+                    regions,
+                    img
+                );
+
+
+            regions.sort(
+                function(a,b){
+
+                    if(
+                        Math.abs(
+                            a.y-b.y
+                        )<20
+                    ){
+
+                        return a.x-b.x;
+
+                    }
+
+                    return a.y-b.y;
+
+                }
+            );
+
+
+            statusBox.innerText=
+                "NUMBERING BLUE VALUES...";
+
+
+            drawResult(
+                img,
+                regions
+            );
+
+
+            statusBox.innerText=
+                "SCAN COMPLETE - "+
+                regions.length+
+                " BLUE AREA(S) FOUND";
+
+
+        }catch(error){
+
+            console.error(error);
+
+            statusBox.innerText=
+                "SCAN ERROR";
+
+        }finally{
+
+            scanBtn.disabled=false;
+
+        }
+
+    }
+);
+
+
+/* =========================
+   CLEAR
+========================= */
+
+clearBtn.addEventListener(
+    "click",
+    function(){
+
+        fileInput.value="";
+
+        resultBox.innerHTML="";
+
+        statusBox.innerText="READY";
+
+    }
+);
+
+</script>
+
+</body>
+</html>              pixels:  
                             a.pixels+b.pixels  
   
                     };  
