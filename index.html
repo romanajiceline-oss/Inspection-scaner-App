@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
 
 <title>GTN Inspection Report Scanner</title>
 
@@ -10,34 +10,33 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 
 <style>
+
 *{
     box-sizing:border-box;
 }
 
 body{
     margin:0;
-    padding:15px;
+    padding:12px;
     background:#f1f3f6;
     font-family:Arial,sans-serif;
 }
 
 .container{
-    max-width:900px;
+    max-width:950px;
     margin:auto;
 }
 
 h2{
     text-align:center;
-    margin:5px 0 18px;
-    color:#222;
+    margin:5px 0 15px;
 }
 
 .card{
-    background:white;
+    background:#fff;
     padding:15px;
     border-radius:12px;
-    box-shadow:0 2px 10px rgba(0,0,0,.08);
-    margin-bottom:15px;
+    box-shadow:0 2px 8px rgba(0,0,0,.1);
 }
 
 input[type=file]{
@@ -45,28 +44,26 @@ input[type=file]{
     padding:12px;
     border:1px solid #ccc;
     border-radius:8px;
-    background:#fafafa;
 }
 
 button{
     width:100%;
-    border:0;
     padding:14px;
     margin-top:10px;
+    border:0;
     border-radius:8px;
     font-size:16px;
     font-weight:bold;
-    cursor:pointer;
 }
 
 #scanBtn{
     background:#1769aa;
-    color:white;
+    color:#fff;
 }
 
 #clearBtn{
     background:#777;
-    color:white;
+    color:#fff;
 }
 
 button:disabled{
@@ -74,39 +71,36 @@ button:disabled{
 }
 
 #status{
-    margin-top:12px;
     text-align:center;
+    margin-top:12px;
     font-weight:bold;
-    color:#333;
 }
 
 .progress{
-    width:100%;
-    height:10px;
+    height:9px;
     background:#ddd;
     border-radius:20px;
-    overflow:hidden;
     margin-top:10px;
+    overflow:hidden;
 }
 
 .progressBar{
-    width:0%;
     height:100%;
+    width:0%;
     background:#1769aa;
-    transition:.2s;
 }
 
 .result{
-    background:white;
-    padding:12px;
+    margin-top:15px;
+    background:#fff;
     border-radius:12px;
-    margin-bottom:18px;
-    box-shadow:0 2px 10px rgba(0,0,0,.1);
+    padding:12px;
+    box-shadow:0 2px 8px rgba(0,0,0,.12);
 }
 
 .resultTitle{
+    color:#c00000;
     font-weight:bold;
-    color:#b00000;
     margin-bottom:10px;
 }
 
@@ -118,19 +112,20 @@ button:disabled{
 }
 
 .noProblem{
-    text-align:center;
-    background:white;
+    margin-top:15px;
+    background:#fff;
     padding:20px;
+    text-align:center;
     border-radius:12px;
-    color:#333;
 }
 
-.small{
-    font-size:13px;
-    color:#666;
+.info{
     margin-top:8px;
+    color:#666;
+    font-size:13px;
     line-height:1.4;
 }
+
 </style>
 </head>
 
@@ -138,67 +133,81 @@ button:disabled{
 
 <div class="container">
 
-    <h2>GTN Inspection Report Scanner</h2>
+<h2>GTN Inspection Report Scanner</h2>
 
-    <div class="card">
+<div class="card">
 
-        <input
-            type="file"
-            id="fileInput"
-            accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
-            multiple
-        >
+<input
+    type="file"
+    id="fileInput"
+    multiple
+    accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
+>
 
-        <button id="scanBtn">
-            SCAN REPORTS
-        </button>
+<button id="scanBtn">
+SCAN REPORTS
+</button>
 
-        <button id="clearBtn">
-            CLEAR
-        </button>
+<button id="clearBtn">
+CLEAR
+</button>
 
-        <div id="status">
-            Select inspection report files
-        </div>
+<div id="status">
+Select inspection report
+</div>
 
-        <div class="progress">
-            <div class="progressBar" id="progressBar"></div>
-        </div>
+<div class="progress">
+<div class="progressBar" id="progressBar"></div>
+</div>
 
-        <div class="small">
-            Blue handwritten measurement values are checked against clearly detected
-            printed tolerance / limit values.
-        </div>
-
-    </div>
-
-    <div id="results"></div>
+<div class="info">
+Only pages containing a clearly detected tolerance/limit violation will be shown.
+</div>
 
 </div>
 
+<div id="results"></div>
+
+</div>
+
+
 <script>
 
-const fileInput = document.getElementById("fileInput");
-const scanBtn = document.getElementById("scanBtn");
-const clearBtn = document.getElementById("clearBtn");
-const statusBox = document.getElementById("status");
-const progressBar = document.getElementById("progressBar");
-const results = document.getElementById("results");
+/* =========================================================
+   ELEMENTS
+========================================================= */
 
-let worker = null;
+const fileInput =
+    document.getElementById("fileInput");
+
+const scanBtn =
+    document.getElementById("scanBtn");
+
+const clearBtn =
+    document.getElementById("clearBtn");
+
+const statusBox =
+    document.getElementById("status");
+
+const progressBar =
+    document.getElementById("progressBar");
+
+const results =
+    document.getElementById("results");
 
 
 /* =========================================================
    STATUS
 ========================================================= */
 
-function setStatus(text, percent = null){
+function status(text,percent=null){
 
-    statusBox.innerText = text;
+    statusBox.innerText=text;
 
-    if(percent !== null){
-        progressBar.style.width = percent + "%";
+    if(percent!==null){
+        progressBar.style.width=percent+"%";
     }
+
 }
 
 
@@ -206,57 +215,64 @@ function setStatus(text, percent = null){
    CLEAR
 ========================================================= */
 
-clearBtn.addEventListener("click", function(){
+clearBtn.onclick=function(){
 
-    fileInput.value = "";
-    results.innerHTML = "";
+    fileInput.value="";
+    results.innerHTML="";
+    progressBar.style.width="0%";
 
-    progressBar.style.width = "0%";
+    status("Select inspection report");
 
-    setStatus("Select inspection report files");
-
-});
+};
 
 
 /* =========================================================
-   FILE TO CANVAS
+   IMAGE FILE
 ========================================================= */
 
-async function imageFileToCanvas(file){
+async function imageToCanvas(file){
 
-    const img = new Image();
+    const url=
+        URL.createObjectURL(file);
 
-    const url = URL.createObjectURL(file);
+    const img=
+        new Image();
 
     await new Promise((resolve,reject)=>{
 
-        img.onload = resolve;
-        img.onerror = reject;
+        img.onload=resolve;
+        img.onerror=reject;
 
-        img.src = url;
+        img.src=url;
 
     });
 
-    const canvas = document.createElement("canvas");
+    let width=img.naturalWidth;
+    let height=img.naturalHeight;
 
-    const maxWidth = 2400;
+    /*
+       Keep enough resolution for handwriting.
+    */
 
-    let width = img.naturalWidth;
-    let height = img.naturalHeight;
+    const MAX=2800;
 
-    if(width > maxWidth){
+    if(width>MAX){
 
-        const ratio = maxWidth / width;
+        const ratio=MAX/width;
 
-        width = maxWidth;
-        height = Math.round(height * ratio);
+        width=MAX;
+        height=Math.round(height*ratio);
 
     }
 
-    canvas.width = width;
-    canvas.height = height;
+    const canvas=
+        document.createElement("canvas");
 
-    const ctx = canvas.getContext("2d");
+    canvas.width=width;
+    canvas.height=height;
+
+    const ctx=
+        canvas.getContext("2d");
 
     ctx.drawImage(
         img,
@@ -269,41 +285,54 @@ async function imageFileToCanvas(file){
     URL.revokeObjectURL(url);
 
     return canvas;
+
 }
 
 
 /* =========================================================
-   PDF TO CANVAS
+   PDF
 ========================================================= */
 
-async function pdfToCanvases(file){
+async function pdfToPages(file){
 
-    const buffer = await file.arrayBuffer();
+    const buffer=
+        await file.arrayBuffer();
 
-    const pdf = await pdfjsLib.getDocument({
-        data:buffer
-    }).promise;
+    const pdf=
+        await pdfjsLib.getDocument({
+            data:buffer
+        }).promise;
 
-    const pages = [];
+    const pages=[];
 
-    for(let pageNo = 1; pageNo <= pdf.numPages; pageNo++){
+    for(let p=1;p<=pdf.numPages;p++){
 
-        setStatus(
-            file.name + " - PDF page " + pageNo + "/" + pdf.numPages
+        status(
+            "Reading PDF page "+
+            p+
+            " / "+
+            pdf.numPages
         );
 
-        const page = await pdf.getPage(pageNo);
+        const page=
+            await pdf.getPage(p);
 
-        const viewport = page.getViewport({
-            scale:2
-        });
+        const viewport=
+            page.getViewport({
+                scale:2.2
+            });
 
-        const canvas = document.createElement("canvas");
+        const canvas=
+            document.createElement("canvas");
 
-        canvas.width = Math.ceil(viewport.width);
-        canvas.height = Math.ceil(viewport.height);
+        canvas.width=
+            Math.ceil(viewport.width);
 
-        const ctx = canvas.getContext("2d");
+        canvas.height=
+            Math.ceil(viewport.height);
+
+        const ctx=
+            canvas.getContext("2d");
 
         await page.render({
             canvasContext:ctx,
@@ -315,126 +344,185 @@ async function pdfToCanvases(file){
     }
 
     return pages;
+
 }
 
 
 /* =========================================================
-   BLUE INK MASK
+   IMAGE ENHANCEMENT
 ========================================================= */
 
-function createBlueMask(sourceCanvas){
+function enhanceImage(source){
 
-    const canvas = document.createElement("canvas");
+    const canvas=
+        document.createElement("canvas");
 
-    canvas.width = sourceCanvas.width;
-    canvas.height = sourceCanvas.height;
+    canvas.width=source.width;
+    canvas.height=source.height;
 
-    const srcCtx = sourceCanvas.getContext("2d");
+    const ctx=
+        canvas.getContext("2d");
 
-    const src = srcCtx.getImageData(
-        0,
-        0,
-        sourceCanvas.width,
-        sourceCanvas.height
-    );
+    ctx.drawImage(source,0,0);
 
-    const out = new ImageData(
-        sourceCanvas.width,
-        sourceCanvas.height
-    );
+    const image=
+        ctx.getImageData(
+            0,
+            0,
+            canvas.width,
+            canvas.height
+        );
 
-    for(let i=0;i<src.data.length;i+=4){
+    const d=image.data;
 
-        const r = src.data[i];
-        const g = src.data[i+1];
-        const b = src.data[i+2];
+    for(let i=0;i<d.length;i+=4){
+
+        let r=d[i];
+        let g=d[i+1];
+        let b=d[i+2];
 
         /*
-           Blue ink detection
-
-           Blue usually has:
-           B > R
-           B > G
+           grayscale
         */
 
-        const blue =
-            b > 80 &&
-            b > r * 1.15 &&
-            b > g * 1.05 &&
-            (b-r) > 20;
+        let gray=
+            0.299*r+
+            0.587*g+
+            0.114*b;
 
-        if(blue){
+        /*
+           Increase contrast
+        */
 
-            out.data[i] = 0;
-            out.data[i+1] = 0;
-            out.data[i+2] = 0;
-            out.data[i+3] = 255;
+        gray=
+            (gray-128)*1.45+128;
+
+        gray=
+            Math.max(
+                0,
+                Math.min(255,gray)
+            );
+
+        d[i]=gray;
+        d[i+1]=gray;
+        d[i+2]=gray;
+
+    }
+
+    ctx.putImageData(image,0,0);
+
+    return canvas;
+
+}
+
+
+/* =========================================================
+   BLUE MASK
+========================================================= */
+
+function blueMask(source){
+
+    const canvas=
+        document.createElement("canvas");
+
+    canvas.width=source.width;
+    canvas.height=source.height;
+
+    const ctx=
+        canvas.getContext("2d");
+
+    const image=
+        source
+        .getContext("2d")
+        .getImageData(
+            0,
+            0,
+            source.width,
+            source.height
+        );
+
+    const out=
+        ctx.createImageData(
+            source.width,
+            source.height
+        );
+
+    const d=image.data;
+    const o=out.data;
+
+    for(let i=0;i<d.length;i+=4){
+
+        const r=d[i];
+        const g=d[i+1];
+        const b=d[i+2];
+
+        /*
+           Strong blue ink
+        */
+
+        const isBlue=
+            b>75 &&
+            b>r*1.18 &&
+            b>g*1.04 &&
+            (b-r)>18;
+
+        if(isBlue){
+
+            o[i]=0;
+            o[i+1]=0;
+            o[i+2]=0;
+            o[i+3]=255;
 
         }else{
 
-            out.data[i] = 255;
-            out.data[i+1] = 255;
-            out.data[i+2] = 255;
-            out.data[i+3] = 255;
+            o[i]=255;
+            o[i+1]=255;
+            o[i+2]=255;
+            o[i+3]=255;
 
         }
 
     }
 
-    canvas.getContext("2d").putImageData(out,0,0);
+    ctx.putImageData(out,0,0);
 
     return canvas;
-}
-
-
-/* =========================================================
-   NUMBER EXTRACTION
-========================================================= */
-
-function numbersFromText(text){
-
-    if(!text){
-        return [];
-    }
-
-    const matches = text.match(
-        /[-+]?\d+(?:[.,]\d+)?/g
-    );
-
-    if(!matches){
-        return [];
-    }
-
-    return matches.map(x =>
-        parseFloat(x.replace(",","."))
-    ).filter(x => Number.isFinite(x));
 
 }
 
 
 /* =========================================================
-   GET NUMBER FROM WORD
+   NUMBER
 ========================================================= */
 
-function getNumber(word){
+function numberFromWord(word){
 
     if(!word || !word.text){
         return null;
     }
 
-    const match = word.text.match(
-        /[-+]?\d+(?:[.,]\d+)?/
-    );
+    let text=
+        word.text
+        .replace(/,/g,".")
+        .replace(/[Oo]/g,"0")
+        .replace(/[Il]/g,"1");
+
+    const match=
+        text.match(
+            /[-+]?\d+(?:\.\d+)?/
+        );
 
     if(!match){
         return null;
     }
 
-    const n = parseFloat(
-        match[0].replace(",",".")
-    );
+    const n=
+        parseFloat(match[0]);
 
-    return Number.isFinite(n) ? n : null;
+    return Number.isFinite(n)
+        ? n
+        : null;
+
 }
 
 
@@ -442,110 +530,405 @@ function getNumber(word){
    WORD CENTER
 ========================================================= */
 
-function wordCenter(word){
+function center(word){
 
     return {
-        x:(word.bbox.x0 + word.bbox.x1)/2,
-        y:(word.bbox.y0 + word.bbox.y1)/2
+        x:(word.bbox.x0+word.bbox.x1)/2,
+        y:(word.bbox.y0+word.bbox.y1)/2
     };
 
 }
 
 
 /* =========================================================
-   GROUP OCR WORDS INTO ROWS
+   NUMERIC OCR WORDS
 ========================================================= */
 
-function makeRows(words){
+function numericWords(words){
 
-    const rows = [];
+    return words.filter(w=>{
 
-    const sorted = [...words].sort((a,b)=>{
+        if(!w.text){
+            return false;
+        }
 
-        const ay = (a.bbox.y0+a.bbox.y1)/2;
-        const by = (b.bbox.y0+b.bbox.y1)/2;
+        if(!/\d/.test(w.text)){
+            return false;
+        }
 
-        return ay-by;
+        const n=
+            numberFromWord(w);
+
+        if(n===null){
+            return false;
+        }
+
+        if(
+            w.confidence!==undefined &&
+            w.confidence<35
+        ){
+            return false;
+        }
+
+        return true;
 
     });
 
+}
+
+
+/* =========================================================
+   BUILD ROWS
+========================================================= */
+
+function buildRows(words){
+
+    const rows=[];
+
+    const sorted=
+        [...words]
+        .filter(w=>w.text && w.text.trim())
+        .sort((a,b)=>
+            center(a).y-center(b).y
+        );
+
     for(const word of sorted){
 
-        if(!word.text || !word.text.trim()){
-            continue;
-        }
+        const c=center(word);
 
-        const cy =
-            (word.bbox.y0 + word.bbox.y1)/2;
+        const h=
+            word.bbox.y1-
+            word.bbox.y0;
 
-        const h =
-            word.bbox.y1 - word.bbox.y0;
+        let found=null;
 
-        const tolerance =
-            Math.max(12,h*0.65);
+        for(const row of rows){
 
-        let row = null;
+            if(
+                Math.abs(c.y-row.y)
+                <
+                Math.max(15,h*0.65)
+            ){
 
-        for(const r of rows){
-
-            if(Math.abs(r.cy-cy) <= tolerance){
-
-                row = r;
+                found=row;
                 break;
 
             }
 
         }
 
-        if(!row){
+        if(!found){
 
-            row = {
-                cy:cy,
+            found={
+                y:c.y,
                 words:[]
             };
 
-            rows.push(row);
+            rows.push(found);
 
         }
 
-        row.words.push(word);
-
-        row.cy =
-            row.words.reduce(
-                (sum,w)=>
-                    sum+(w.bbox.y0+w.bbox.y1)/2,
-                0
-            ) / row.words.length;
+        found.words.push(word);
 
     }
 
     rows.forEach(row=>{
 
         row.words.sort(
-            (a,b)=>a.bbox.x0-b.bbox.x0
+            (a,b)=>
+                a.bbox.x0-b.bbox.x0
         );
 
     });
 
     return rows;
+
 }
 
 
 /* =========================================================
-   FIND CLEAR TOLERANCE IN ROW
+   FIND TOLERANCE
 ========================================================= */
 
-function findToleranceInfo(row){
+function toleranceFromRow(row){
 
-    const words = row.words;
+    const words=row.words;
 
-    const numeric = [];
+    /*
+       First detect ± / +/- text
+    */
 
     for(let i=0;i<words.length;i++){
 
-        const n = getNumber(words[i]);
+        const txt=
+            words[i].text
+            .replace(/\s/g,"")
+            .toLowerCase();
 
-        if(n !== null){
+        if(
+            txt.includes("±") ||
+            txt.includes("+/-") ||
+            txt.includes("+-")
+        ){
+
+            let before=null;
+            let after=null;
+
+            for(let j=i-1;j>=0;j--){
+
+                const n=
+                    numberFromWord(words[j]);
+
+                if(n!==null){
+
+                    before={
+                        value:n,
+                        word:words[j]
+                    };
+
+                    break;
+
+                }
+
+            }
+
+            for(let j=i+1;j<words.length;j++){
+
+                const n=
+                    numberFromWord(words[j]);
+
+                if(n!==null){
+
+                    after={
+                        value:n,
+                        word:words[j]
+                    };
+
+                    break;
+
+                }
+
+            }
+
+            if(before && after){
+
+                return {
+                    type:"plusminus",
+                    nominal:before.value,
+                    tolerance:Math.abs(after.value),
+                    reference:before.word
+                };
+
+            }
+
+        }
+
+    }
+
+
+    /*
+       Look for two close numeric limits.
+    */
+
+    const nums=
+        numericWords(words);
+
+    for(let i=0;i<nums.length-1;i++){
+
+        const a=nums[i];
+        const b=nums[i+1];
+
+        const gap=
+            b.bbox.x0-a.bbox.x1;
+
+        if(gap<250){
+
+            const min=
+                Math.min(
+                    numberFromWord(a),
+                    numberFromWord(b)
+                );
+
+            const max=
+                Math.max(
+                    numberFromWord(a),
+                    numberFromWord(b)
+                );
+
+            /*
+               Difference should look like a tolerance.
+            */
+
+            if(
+                max>min &&
+                max-min<
+                Math.max(
+                    20,
+                    Math.abs(min)*0.5
+                )
+            ){
+
+                return {
+                    type:"range",
+                    min:min,
+                    max:max,
+                    reference:a
+                };
+
+            }
+
+        }
+
+    }
+
+    return null;
+
+}
+
+
+/* =========================================================
+   CHECK ONE BLUE VALUE
+========================================================= */
+
+function checkBlueValue(
+    blueWord,
+    rows
+){
+
+    const bc=center(blueWord);
+
+    let best=null;
+    let bestDistance=Infinity;
+
+    for(const row of rows){
+
+        const vertical=
+            Math.abs(
+                row.y-bc.y
+            );
+
+        /*
+           Same row only.
+        */
+
+        if(vertical>70){
+            continue;
+        }
+
+        const tol=
+            toleranceFromRow(row);
+
+        if(!tol){
+            continue;
+        }
+
+        let nearestX=Infinity;
+
+        const ref=
+            tol.reference;
+
+        if(ref){
+
+            const rc=center(ref);
+
+            nearestX=
+                Math.abs(
+                    rc.x-bc.x
+                );
+
+        }
+
+        /*
+           Don't match a blue value
+           to something far away.
+        */
+
+        if(nearestX>700){
+            continue;
+        }
+
+        const score=
+            vertical*5+
+            nearestX;
+
+        if(score<bestDistance){
+
+            bestDistance=score;
+
+            best=tol;
+
+        }
+
+    }
+
+    if(!best){
+        return null;
+    }
+
+    const measured=
+        numberFromWord(blueWord);
+
+    if(measured===null){
+        return null;
+    }
+
+
+    /*
+       NOMINAL ± TOLERANCE
+    */
+
+    if(best.type==="plusminus"){
+
+        const difference=
+            Math.abs(
+                measured-best.nominal
+            );
+
+        if(
+            difference>
+            best.tolerance+0.00001
+        ){
+
+            return {
+                wrong:true,
+                measured:measured,
+                expected:
+                    best.nominal+
+                    " ± "+
+                    best.tolerance
+            };
+
+        }
+
+    }
+
+
+    /*
+       MIN / MAX
+    */
+
+    if(best.type==="range"){
+
+        if(
+            measured<best.min ||
+            measured>best.max
+        ){
+
+            return {
+                wrong:true,
+                measured:measured,
+                expected:
+                    best.min+
+                    " - "+
+                    best.max
+            };
+
+        }
+
+    }
+
+    return {
+        wrongif(n !== null){
 
             numeric.push({
                 index:i,
