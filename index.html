@@ -1,15 +1,22 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0">
+
+<meta
+    name="viewport"
+    content="width=device-width,initial-scale=1.0"
+>
 
 <title>GTN Inspection Report Scanner</title>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 
 <style>
+
 *{
     box-sizing:border-box;
 }
@@ -28,7 +35,18 @@ body{
 
 h2{
     text-align:center;
-    margin:5px 0 15px;
+    margin:8px 0 15px;
+}
+
+.test{
+    background:red;
+    color:white;
+    padding:15px;
+    text-align:center;
+    font-size:20px;
+    font-weight:bold;
+    border-radius:10px;
+    margin-bottom:15px;
 }
 
 .card{
@@ -43,6 +61,7 @@ input[type=file]{
     padding:12px;
     border:1px solid #ccc;
     border-radius:8px;
+    background:white;
 }
 
 button{
@@ -91,7 +110,7 @@ button:disabled{
 }
 
 .info{
-    margin-top:8px;
+    margin-top:10px;
     color:#666;
     font-size:13px;
     line-height:1.4;
@@ -128,19 +147,27 @@ button:disabled{
 
 .errorBox{
     margin-top:15px;
-    background:#fff3f3;
+    background:#fff0f0;
     color:#b00000;
     padding:15px;
     border-radius:10px;
 }
+
 </style>
+
 </head>
 
 <body>
 
 <div class="container">
 
-<h2>GTN Inspection Report Scanner</h2>
+<div class="test">
+TEST VERSION 123
+</div>
+
+<h2>
+GTN Inspection Report Scanner
+</h2>
 
 <div class="card">
 
@@ -164,11 +191,15 @@ Select inspection report
 </div>
 
 <div class="progress">
-    <div id="progressBar"></div>
+
+<div id="progressBar"></div>
+
 </div>
 
 <div class="info">
-Only pages containing a clearly detected measurement outside its detected limit will be shown.
+
+JPG, PNG and PDF inspection reports are supported.
+
 </div>
 
 </div>
@@ -177,34 +208,35 @@ Only pages containing a clearly detected measurement outside its detected limit 
 
 </div>
 
+
 <script>
 
-/* =========================================================
+/* =====================================================
    ELEMENTS
-========================================================= */
+===================================================== */
 
 const fileInput =
-    document.getElementById("fileInput");
+document.getElementById("fileInput");
 
 const scanBtn =
-    document.getElementById("scanBtn");
+document.getElementById("scanBtn");
 
 const clearBtn =
-    document.getElementById("clearBtn");
+document.getElementById("clearBtn");
 
 const statusBox =
-    document.getElementById("status");
+document.getElementById("status");
 
 const progressBar =
-    document.getElementById("progressBar");
+document.getElementById("progressBar");
 
 const results =
-    document.getElementById("results");
+document.getElementById("results");
 
 
-/* =========================================================
+/* =====================================================
    STATUS
-========================================================= */
+===================================================== */
 
 function setStatus(text){
 
@@ -213,17 +245,11 @@ function setStatus(text){
 }
 
 
-/* =========================================================
+/* =====================================================
    PROGRESS
-========================================================= */
+===================================================== */
 
 function setProgress(value){
-
-    value =
-        Math.max(
-            0,
-            Math.min(100,value)
-        );
 
     progressBar.style.width =
         value + "%";
@@ -231,9 +257,9 @@ function setProgress(value){
 }
 
 
-/* =========================================================
+/* =====================================================
    CLEAR
-========================================================= */
+===================================================== */
 
 clearBtn.onclick = function(){
 
@@ -250,11 +276,11 @@ clearBtn.onclick = function(){
 };
 
 
-/* =========================================================
-   IMAGE TO CANVAS
-========================================================= */
+/* =====================================================
+   IMAGE
+===================================================== */
 
-async function imageToCanvas(file){
+async function loadImage(file){
 
     const url =
         URL.createObjectURL(file);
@@ -263,9 +289,10 @@ async function imageToCanvas(file){
         new Image();
 
     await new Promise(
-        (resolve,reject)=>{
+        function(resolve,reject){
 
             img.onload = resolve;
+
             img.onerror = reject;
 
             img.src = url;
@@ -279,16 +306,12 @@ async function imageToCanvas(file){
     let height =
         img.naturalHeight;
 
-    /*
-       Keep good resolution for handwriting.
-    */
+    const maxWidth = 3000;
 
-    const MAX_WIDTH = 3000;
-
-    if(width > MAX_WIDTH){
+    if(width > maxWidth){
 
         const ratio =
-            MAX_WIDTH / width;
+            maxWidth / width;
 
         width =
             Math.round(width * ratio);
@@ -325,11 +348,11 @@ async function imageToCanvas(file){
 }
 
 
-/* =========================================================
-   PDF TO CANVAS PAGES
-========================================================= */
+/* =====================================================
+   PDF
+===================================================== */
 
-async function pdfToPages(file){
+async function loadPDF(file){
 
     const buffer =
         await file.arrayBuffer();
@@ -342,24 +365,24 @@ async function pdfToPages(file){
     const pages = [];
 
     for(
-        let pageNo=1;
-        pageNo<=pdf.numPages;
-        pageNo++
+        let p=1;
+        p<=pdf.numPages;
+        p++
     ){
 
         setStatus(
             "Reading PDF page " +
-            pageNo +
+            p +
             " / " +
             pdf.numPages
         );
 
         const page =
-            await pdf.getPage(pageNo);
+            await pdf.getPage(p);
 
         const viewport =
             page.getViewport({
-                scale:2.2
+                scale:2
             });
 
         const canvas =
@@ -388,11 +411,11 @@ async function pdfToPages(file){
 }
 
 
-/* =========================================================
+/* =====================================================
    BLUE MASK
-========================================================= */
+===================================================== */
 
-function createBlueMask(source){
+function blueMask(source){
 
     const canvas =
         document.createElement("canvas");
@@ -434,63 +457,64 @@ function createBlueMask(source){
         i+=4
     ){
 
-        const r=d[i];
-        const g=d[i+1];
-        const b=d[i+2];
+        const r = d[i];
+        const g = d[i+1];
+        const b = d[i+2];
 
-        /*
-           Blue ink detection.
-        */
-
-        const blue =
+        const isBlue =
             b > 70 &&
             b > r * 1.15 &&
             b > g * 1.02 &&
-            (b-r) > 15;
+            b-r > 15;
 
-        if(blue){
+        if(isBlue){
 
-            o[i]=0;
-            o[i+1]=0;
-            o[i+2]=0;
-            o[i+3]=255;
+            o[i] = 0;
+            o[i+1] = 0;
+            o[i+2] = 0;
+            o[i+3] = 255;
 
         }else{
 
-            o[i]=255;
-            o[i+1]=255;
-            o[i+2]=255;
-            o[i+3]=255;
+            o[i] = 255;
+            o[i+1] = 255;
+            o[i+2] = 255;
+            o[i+3] = 255;
 
         }
 
     }
 
     canvas
-        .getContext("2d")
-        .putImageData(
-            output,
-            0,
-            0
-        );
+    .getContext("2d")
+    .putImageData(
+        output,
+        0,
+        0
+    );
 
     return canvas;
 
 }
 
 
-/* =========================================================
-   NUMBER FROM OCR WORD
-========================================================= */
+/* =====================================================
+   NUMBER
+===================================================== */
 
 function getNumber(word){
 
-    if(!word || !word.text){
+    if(
+        !word ||
+        !word.text
+    ){
+
         return null;
+
     }
 
     let text =
-        String(word.text)
+        word.text
         .replace(/,/g,".")
         .replace(/[Oo]/g,"0")
         .replace(/[Il]/g,"1");
@@ -501,66 +525,87 @@ function getNumber(word){
         );
 
     if(!match){
+
         return null;
+
     }
 
-    const n =
+    const value =
         parseFloat(match[0]);
 
-    if(!Number.isFinite(n)){
+    if(
+        !Number.isFinite(value)
+    ){
+
         return null;
+
     }
 
-    return n;
+    return value;
 
 }
 
 
-/* =========================================================
-   WORD CENTER
-========================================================= */
+/* =====================================================
+   CENTER
+===================================================== */
 
 function wordCenter(word){
 
     return {
+
         x:
-            (word.bbox.x0 +
-             word.bbox.x1) / 2,
+        (word.bbox.x0 +
+         word.bbox.x1) / 2,
 
         y:
-            (word.bbox.y0 +
-             word.bbox.y1) / 2
+        (word.bbox.y0 +
+         word.bbox.y1) / 2
+
     };
 
 }
 
 
-/* =========================================================
+/* =====================================================
    NUMERIC WORD
-========================================================= */
+===================================================== */
 
-function isNumericWord(word){
+function numericWord(word){
 
-    if(!word || !word.text){
+    if(
+        !word ||
+        !word.text
+    ){
+
         return false;
+
     }
 
-    if(!/\d/.test(word.text)){
+    if(
+        !/\d/.test(word.text)
+    ){
+
         return false;
+
     }
 
     const n =
         getNumber(word);
 
     if(n === null){
+
         return false;
+
     }
 
     if(
         word.confidence !== undefined &&
-        word.confidence < 35
+        word.confidence < 30
     ){
+
         return false;
+
     }
 
     return true;
@@ -568,9 +613,9 @@ function isNumericWord(word){
 }
 
 
-/* =========================================================
-   BUILD OCR ROWS
-========================================================= */
+/* =====================================================
+   ROWS
+===================================================== */
 
 function makeRows(words){
 
@@ -580,37 +625,236 @@ function makeRows(words){
         [...words]
         .filter(
             w =>
-                w.text &&
-                w.text.trim()
+            w.text &&
+            w.text.trim()
         )
         .sort(
             (a,b)=>
-                wordCenter(a).y -
-                wordCenter(b).y
+            wordCenter(a).y -
+            wordCenter(b).y
         );
 
-    for(const word of sorted){
+    for(
+        const word of sorted
+    ){
 
         const c =
             wordCenter(word);
 
-        const height =
-            word.bbox.y1 -
-            word.bbox.y0;
-
         let row = null;
 
-        for(const r of rows){
+        for(
+            const r of rows
+        ){
 
             if(
-                Math.abs(c.y-r.cy) <
-                Math.max(
-                    18,
-                    height*0.7
-                )
+                Math.abs(
+                    c.y-r.y
+                ) < 25
             ){
 
                 row = r;
+                break;
+
+            }
+
+        }
+
+        if(!row){
+
+            row = {
+
+                y:c.y,
+
+                words:[]
+
+            };
+
+            rows.push(row);
+
+        }
+
+        row.words.push(word);
+
+    }
+
+
+    for(
+        const row of rows
+    ){
+
+        row.words.sort(
+            (a,b)=>
+            a.bbox.x0 -
+            b.bbox.x0
+        );
+
+        row.text =
+            row.words
+            .map(
+                w=>w.text
+            )
+            .join(" ");
+
+    }
+
+
+    return rows;
+
+}
+
+
+/* =====================================================
+   FIND LIMIT
+===================================================== */
+
+function findLimit(row){
+
+    const words =
+        row.words;
+
+    const numbers = [];
+
+    for(
+        let i=0;
+        i<words.length;
+        i++
+    ){
+
+        const value =
+            getNumber(
+                words[i]
+            );
+
+        if(value !== null){
+
+            numbers.push({
+
+                value:value,
+
+                word:words[i],
+
+                index:i
+
+            });
+
+        }
+
+    }
+
+    if(
+        numbers.length < 2
+    ){
+
+        return null;
+
+    }
+
+
+    /*
+       ± pattern
+    */
+
+    for(
+        let i=0;
+        i<numbers.length;
+        i++
+    ){
+
+        for(
+            let j=i+1;
+            j<numbers.length;
+            j++
+        ){
+
+            const between =
+                words
+                .slice(
+                    numbers[i].index+1,
+                    numbers[j].index
+                )
+                .map(
+                    w=>w.text
+                )
+                .join("")
+                .toLowerCase();
+
+            if(
+                between.includes("±") ||
+                between.includes("+/-") ||
+                between.includes("+-")
+            ){
+
+                return {
+
+                    type:"tolerance",
+
+                    nominal:
+                    numbers[i].value,
+
+                    tolerance:
+                    Math.abs(
+                        numbers[j].value
+                    ),
+
+                    reference:
+                    numbers[i].word
+
+                };
+
+            }
+
+        }
+
+    }
+
+
+    /*
+       Two close values
+    */
+
+    for(
+        let i=0;
+        i<numbers.length-1;
+        i++
+    ){
+
+        const a =
+            numbers[i];
+
+        const b =
+            numbers[i+1];
+
+        const gap =
+            b.word.bbox.x0 -
+            a.word.bbox.x1;
+
+        if(gap < 250){
+
+            const min =
+                Math.min(
+                    a.value,
+                    b.value
+                );
+
+            const max =
+                Math.max(
+                    a.value,
+                    b.value
+                );
+
+            if(
+                max > min &&
+                max-min <
+                Math.max(
+                    20,
+                    Math.abs(min)*0.5
+                )
+            ){
+
+                return {
+
+                    type:"range           row = r;
                 break;
 
             }
