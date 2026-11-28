@@ -1,64 +1,265 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>GTN Button Test</title>
+
+<title>GTN Inspection Report Scanner</title>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+<style>
+*{
+    box-sizing:border-box;
+}
+
+body{
+    margin:0;
+    padding:15px;
+    background:#f2f4f7;
+    font-family:Arial,sans-serif;
+    color:#222;
+}
+
+.container{
+    max-width:700px;
+    margin:auto;
+    background:white;
+    padding:20px;
+    border-radius:12px;
+    box-shadow:0 2px 10px rgba(0,0,0,0.10);
+}
+
+h2{
+    text-align:center;
+    margin-top:0;
+}
+
+input[type="file"]{
+    width:100%;
+    padding:12px;
+    border:1px solid #ccc;
+    border-radius:8px;
+    background:#fafafa;
+}
+
+button{
+    width:100%;
+    padding:14px;
+    margin-top:12px;
+    border:0;
+    border-radius:8px;
+    font-size:16px;
+    font-weight:bold;
+}
+
+#scanBtn{
+    background:#1976d2;
+    color:white;
+}
+
+#clearBtn{
+    background:#777;
+    color:white;
+}
+
+button:disabled{
+    opacity:0.5;
+}
+
+#status{
+    margin-top:18px;
+    padding:12px;
+    background:#f1f1f1;
+    border-radius:8px;
+    text-align:center;
+    font-weight:bold;
+}
+
+#result{
+    margin-top:15px;
+    text-align:center;
+}
+
+#result img{
+    max-width:100%;
+    height:auto;
+    border-radius:8px;
+    border:1px solid #ddd;
+}
+</style>
 </head>
 
-<body style="font-family:Arial;padding:20px;">
+<body>
 
-<h2>GTN Inspection Report Scanner</h2>
+<div class="container">
 
-<input type="file" id="fileInput">
+    <h2>GTN Inspection Report Scanner</h2>
 
-<br><br>
+    <input
+        type="file"
+        id="fileInput"
+        accept="image/jpeg,image/png,image/jpg"
+    >
 
-<button id="scanBtn" style="width:100%;padding:15px;">
-SCAN REPORTS
-</button>
+    <button id="scanBtn">
+        SCAN REPORTS
+    </button>
 
-<button id="clearBtn" style="width:100%;padding:15px;margin-top:10px;">
-CLEAR
-</button>
+    <button id="clearBtn">
+        CLEAR
+    </button>
 
-<h3 id="status">READY</h3>
+    <div id="status">
+        READY
+    </div>
+
+    <div id="result"></div>
+
+</div>
 
 <script>
 
+const fileInput = document.getElementById("fileInput");
 const scanBtn = document.getElementById("scanBtn");
 const clearBtn = document.getElementById("clearBtn");
-const fileInput = document.getElementById("fileInput");
-const status = document.getElementById("status");
+const statusBox = document.getElementById("status");
+const resultBox = document.getElementById("result");
 
-scanBtn.onclick = function(){
 
-    alert("SCAN BUTTON WORKING");
+/* FILE SELECT */
+
+fileInput.addEventListener("change", function(){
 
     if(fileInput.files.length > 0){
 
-        status.innerText =
-        "FILE SELECTED: " +
-        fileInput.files[0].name;
+        const file = fileInput.files[0];
 
-    }else{
-
-        status.innerText =
-        "PLEASE SELECT A FILE";
+        statusBox.innerText =
+            "FILE SELECTED: " + file.name;
 
     }
 
-};
+});
 
-clearBtn.onclick = function(){
 
-    alert("CLEAR BUTTON WORKING");
+/* SCAN */
+
+scanBtn.addEventListener("click", async function(){
+
+    const file = fileInput.files[0];
+
+    if(!file){
+
+        statusBox.innerText =
+            "PLEASE SELECT JPEG OR PNG REPORT";
+
+        alert("Please select JPEG or PNG report");
+
+        return;
+    }
+
+
+    try{
+
+        scanBtn.disabled = true;
+
+        resultBox.innerHTML = "";
+
+        statusBox.innerText =
+            "STARTING SCAN...";
+
+
+        /* OCR RUNS IN BACKGROUND */
+
+        await Tesseract.recognize(
+            file,
+            "eng",
+            {
+                logger: function(info){
+
+                    if(info.status){
+
+                        let message = info.status;
+
+                        if(info.progress !== undefined){
+
+                            message +=
+                                " " +
+                                Math.round(
+                                    info.progress * 100
+                                ) +
+                                "%";
+                        }
+
+                        statusBox.innerText =
+                            message;
+                    }
+
+                }
+            }
+        );
+
+
+        /*
+        OCR COMPLETE
+
+        Raw OCR TEXT is NOT displayed.
+        */
+
+        statusBox.innerText =
+            "SCAN COMPLETE";
+
+
+        /* SHOW ORIGINAL REPORT PHOTO */
+
+        const imageURL =
+            URL.createObjectURL(file);
+
+        const image =
+            document.createElement("img");
+
+        image.src = imageURL;
+
+        image.alt =
+            "Inspection Report";
+
+        resultBox.appendChild(image);
+
+
+    }
+    catch(error){
+
+        console.error(error);
+
+        statusBox.innerText =
+            "SCAN ERROR";
+
+        resultBox.innerText =
+            "Unable to scan this image.";
+
+    }
+    finally{
+
+        scanBtn.disabled = false;
+
+    }
+
+});
+
+
+/* CLEAR */
+
+clearBtn.addEventListener("click", function(){
 
     fileInput.value = "";
 
-    status.innerText = "CLEARED";
+    statusBox.innerText =
+        "READY";
 
-};
+    resultBox.innerHTML = "";
+
+});
 
 </script>
 
