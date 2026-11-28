@@ -2,40 +2,34 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
 
 <title>GTN Inspection Report Scanner</title>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
 <style>
-*{
-    box-sizing:border-box;
-}
+*{box-sizing:border-box}
 
 body{
     margin:0;
     padding:15px;
     background:#f2f4f7;
     font-family:Arial,sans-serif;
-    color:#222;
 }
 
 .container{
     max-width:900px;
     margin:auto;
-    background:#fff;
+    background:white;
     padding:18px;
     border-radius:12px;
-    box-shadow:0 2px 10px rgba(0,0,0,.10);
+    box-shadow:0 2px 10px rgba(0,0,0,.1);
 }
 
-h2{
-    text-align:center;
-    margin-top:0;
-}
+h2{text-align:center}
 
-input[type=file]{
+input{
     width:100%;
     padding:12px;
     border:1px solid #ccc;
@@ -77,8 +71,8 @@ button{
 
 .page{
     margin-top:15px;
-    padding:10px;
     border:1px solid #ddd;
+    padding:10px;
     border-radius:8px;
 }
 
@@ -119,112 +113,94 @@ button{
 
 <script>
 
-const fileInput =
-document.getElementById("fileInput");
+const fileInput=document.getElementById("fileInput");
+const scanBtn=document.getElementById("scanBtn");
+const clearBtn=document.getElementById("clearBtn");
+const statusBox=document.getElementById("status");
+const resultBox=document.getElementById("result");
 
-const scanBtn =
-document.getElementById("scanBtn");
 
-const clearBtn =
-document.getElementById("clearBtn");
-
-const statusBox =
-document.getElementById("status");
-
-const resultBox =
-document.getElementById("result");
-
+/* --------------------------------------------------
+   FILE
+-------------------------------------------------- */
 
 fileInput.addEventListener("change",function(){
 
     if(fileInput.files.length){
 
-        statusBox.innerText =
-        "FILE SELECTED: " +
-        fileInput.files[0].name;
+        statusBox.innerText=
+        "FILE SELECTED: "+fileInput.files[0].name;
 
     }
 
 });
 
 
-function numberList(text){
+/* --------------------------------------------------
+   NUMBER
+-------------------------------------------------- */
 
-    const matches =
-    text.match(/[-+]?\d+(?:\.\d+)?/g);
+function getNumbers(text){
 
-    if(!matches) return [];
+    if(!text)return[];
 
-    return matches
+    const m=text.match(/[-+]?\d+(?:\.\d+)?/g);
+
+    if(!m)return[];
+
+    return m
     .map(Number)
-    .filter(function(n){
-        return Number.isFinite(n);
-    });
+    .filter(n=>Number.isFinite(n));
 
 }
 
 
+/* --------------------------------------------------
+   BLUE PIXEL
+-------------------------------------------------- */
+
 function isBlue(r,g,b){
 
-    /*
-    Blue handwritten ink.
-    Several conditions are used so
-    black printed text is ignored.
-    */
-
-    return (
-        b > 75 &&
-        b > r * 1.18 &&
-        b > g * 1.03 &&
-        (b-r) > 22 &&
-        (b-g) > 8
+    return(
+        b>65 &&
+        b>r*1.12 &&
+        b>g*1.02 &&
+        b-r>18
     );
 
 }
 
 
+/* --------------------------------------------------
+   BLUE REGIONS
+-------------------------------------------------- */
+
 function findBlueRegions(canvas){
 
-    const ctx =
-    canvas.getContext("2d");
+    const ctx=canvas.getContext("2d");
 
-    const w = canvas.width;
-    const h = canvas.height;
+    const w=canvas.width;
+    const h=canvas.height;
 
-    const image =
-    ctx.getImageData(0,0,w,h);
+    const img=ctx.getImageData(0,0,w,h);
 
-    const data =
-    image.data;
+    const data=img.data;
 
-    /*
-    Downsample to make processing faster.
-    */
+    const step=4;
 
-    const scale = 4;
+    const sw=Math.ceil(w/step);
+    const sh=Math.ceil(h/step);
 
-    const sw =
-    Math.ceil(w/scale);
-
-    const sh =
-    Math.ceil(h/scale);
-
-    const mask =
-    new Uint8Array(sw*sh);
-
+    const mask=new Uint8Array(sw*sh);
 
     for(let y=0;y<sh;y++){
 
         for(let x=0;x<sw;x++){
 
-            const ox =
-            Math.min(w-1,x*scale);
+            const px=Math.min(w-1,x*step);
+            const py=Math.min(h-1,y*step);
 
-            const oy =
-            Math.min(h-1,y*scale);
-
-            const i =
-            (oy*w+ox)*4;
+            const i=(py*w+px)*4;
 
             if(
                 isBlue(
@@ -233,9 +209,7 @@ function findBlueRegions(canvas){
                     data[i+2]
                 )
             ){
-
                 mask[y*sw+x]=1;
-
             }
 
         }
@@ -243,8 +217,7 @@ function findBlueRegions(canvas){
     }
 
 
-    const visited =
-    new Uint8Array(sw*sh);
+    const visited=new Uint8Array(sw*sh);
 
     const regions=[];
 
@@ -255,8 +228,9 @@ function findBlueRegions(canvas){
 
             const p=y*sw+x;
 
-            if(!mask[p] || visited[p])
+            if(!mask[p]||visited[p])
                 continue;
+
 
             const queue=[[x,y]];
 
@@ -272,12 +246,16 @@ function findBlueRegions(canvas){
 
             while(queue.length){
 
-                const [cx,cy]=queue.pop();
+                const item=queue.pop();
+
+                const cx=item[0];
+                const cy=item[1];
 
                 count++;
 
                 minX=Math.min(minX,cx);
                 maxX=Math.max(maxX,cx);
+
                 minY=Math.min(minY,cy);
                 maxY=Math.max(maxY,cy);
 
@@ -290,7 +268,10 @@ function findBlueRegions(canvas){
                 ];
 
 
-                for(const [nx,ny] of neighbours){
+                for(const n of neighbours){
+
+                    const nx=n[0];
+                    const ny=n[1];
 
                     if(
                         nx>=0 &&
@@ -318,29 +299,21 @@ function findBlueRegions(canvas){
             }
 
 
-            const width =
-            (maxX-minX+1)*scale;
+            const width=(maxX-minX+1)*step;
+            const height=(maxY-minY+1)*step;
 
-            const height =
-            (maxY-minY+1)*scale;
-
-
-            /*
-            Ignore tiny blue noise.
-            */
 
             if(
-                count >= 3 &&
-                width >= 5 &&
-                height >= 3
+                count>=3 &&
+                width>=5 &&
+                height>=3
             ){
 
                 regions.push({
-                    x:minX*scale,
-                    y:minY*scale,
+                    x:minX*step,
+                    y:minY*step,
                     width:width,
-                    height:height,
-                    count:count
+                    height:height
                 });
 
             }
@@ -350,44 +323,39 @@ function findBlueRegions(canvas){
     }
 
 
-    /*
-    Merge blue components which belong
-    to the same handwritten number.
-    */
+    return mergeRegions(regions);
+
+}
+
+
+/* --------------------------------------------------
+   MERGE BLUE PIECES
+-------------------------------------------------- */
+
+function mergeRegions(regions){
+
+    const result=[];
 
     regions.sort((a,b)=>a.y-b.y);
-
-    const merged=[];
 
 
     for(const r of regions){
 
-        let joined=false;
-
-        for(const m of merged){
-
-            const gapX =
-            Math.max(
-                0,
-                Math.max(
-                    m.x-r.x,
-                    r.x-m.x
-                )
-            );
-
-            const overlapY =
-            r.y < m.y+m.height+18 &&
-            r.y+r.height > m.y-18;
+        let merged=false;
 
 
-            const close =
-            Math.abs(
-                (r.x+r.width/2) -
-                (m.x+m.width/2)
-            ) < 120;
+        for(const m of result){
+
+            const sameRow=
+                r.y<m.y+m.height+25 &&
+                r.y+r.height>m.y-25;
+
+            const closeX=
+                r.x<m.x+m.width+100 &&
+                r.x+r.width>m.x-100;
 
 
-            if(overlapY && close){
+            if(sameRow&&closeX){
 
                 const x1=Math.min(m.x,r.x);
                 const y1=Math.min(m.y,r.y);
@@ -402,250 +370,7 @@ function findBlueRegions(canvas){
                     r.y+r.height
                 );
 
-                m.x=x1;
-                m.y=y1;
-                m.width=x2-x1;
-                m.height=y2-y1;
-
-                joined=true;
-                break;
-
-            }
-
-        }
-
-        if(!joined){
-
-            merged.push({...r});
-
-        }
-
-    }
-
-
-    return merged;
-
-}
-
-
-function parseOCRWords(data){
-
-    if(!data || !data.words)
-        return [];
-
-    return data.words
-    .map(function(word){
-
-        const text =
-        (word.text || "").trim();
-
-        const nums =
-        numberList(text);
-
-        if(!nums.length)
-            return null;
-
-        const b=word.bbox;
-
-        return {
-            text:text,
-            value:nums[0],
-            x:b.x0,
-            y:b.y0,
-            width:b.x1-b.x0,
-            height:b.y1-b.y0,
-            cx:(b.x0+b.x1)/2,
-            cy:(b.y0+b.y1)/2
-        };
-
-    })
-    .filter(Boolean);
-
-}
-
-
-function nearbyNumbers(blue,words){
-
-    return words
-    .filter(function(w){
-
-        const dx =
-        Math.abs(w.cx-blue.cx);
-
-        const dy =
-        Math.abs(w.cy-blue.cy);
-
-        /*
-        Same inspection row / nearby
-        printed values.
-        */
-
-        return (
-            dy < Math.max(
-                90,
-                blue.height*3
-            ) &&
-            dx < 500
-        );
-
-    })
-    .sort(function(a,b){
-
-        const da =
-        Math.hypot(
-            a.cx-blue.cx,
-            a.cy-blue.cy
-        );
-
-        const db =
-        Math.hypot(
-            b.cx-blue.cx,
-            b.cy-blue.cy
-        );
-
-        return da-db;
-
-    });
-
-}
-
-
-function getBlueCrop(canvas,r){
-
-    const pad=12;
-
-    const x=Math.max(0,r.x-pad);
-    const y=Math.max(0,r.y-pad);
-
-    const right=Math.min(
-        canvas.width,
-        r.x+r.width+pad
-    );
-
-    const bottom=Math.min(
-        canvas.height,
-        r.y+r.height+pad
-    );
-
-    return {
-        x:x,
-        y:y,
-        width:right-x,
-        height:bottom-y
-    };
-
-}
-
-
-async function readBlueNumber(canvas,r){
-
-    const crop =
-    getBlueCrop(canvas,r);
-
-    const temp =
-    document.createElement("canvas");
-
-    temp.width =
-    crop.width*3;
-
-    temp.height =
-    crop.height*3;
-
-    const tctx =
-    temp.getContext("2d");
-
-    tctx.drawImage(
-        canvas,
-        crop.x,
-        crop.y,
-        crop.width,
-        crop.height,
-        0,
-        0,
-        temp.width,
-        temp.height
-    );
-
-
-    try{
-
-        const result =
-        await Tesseract.recognize(
-            temp,
-            "eng",
-            {
-                logger:function(){}
-            }
-        );
-
-
-        const nums =
-        numberList(
-            result.data.text || ""
-        );
-
-
-        if(!nums.length)
-            return null;
-
-        /*
-        Prefer normal inspection
-        measurement values.
-        */
-
-        const good =
-        nums.filter(function(n){
-
-            return (
-                Math.abs(n) < 10000
-            );
-
-        });
-
-
-        return good.length ?
-        good[0] :
-        null;
-
-    }
-    catch(e){
-
-        return null;
-
-    }
-
-}
-
-
-function drawCircle(ctx,r){
-
-    const cx =
-    r.x+r.width/2;
-
-    const cy =
-    r.y+r.height/2;
-
-    const rx =
-    Math.max(
-        r.width/2+18,
-        25
-    );
-
-    const ry =
-    Math.max(
-        r.height/2+18,
-        20
-    );
-
-
-    ctx.save();
-
-    ctx.strokeStyle="red";
-
-    ctx.lineWidth=
-    Math.max(
-        5,
-        ctx.canvas.width/500
+                m/500
     );
 
     ctx.beginPath();
