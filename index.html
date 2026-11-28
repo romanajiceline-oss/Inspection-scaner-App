@@ -6,6 +6,8 @@
 
 <title>GTN Inspection Report Scanner</title>
 
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
 <style>
 *{
     box-sizing:border-box;
@@ -16,10 +18,11 @@ body{
     padding:20px;
     background:#f2f4f7;
     font-family:Arial,sans-serif;
+    color:#222;
 }
 
 .container{
-    max-width:600px;
+    max-width:700px;
     margin:auto;
     background:white;
     padding:20px;
@@ -29,12 +32,15 @@ body{
 
 h2{
     text-align:center;
+    margin-top:0;
 }
 
-input{
+input[type="file"]{
     width:100%;
     padding:12px;
-    margin-top:10px;
+    border:1px solid #ccc;
+    border-radius:8px;
+    background:#fafafa;
 }
 
 button{
@@ -45,6 +51,7 @@ button{
     border-radius:8px;
     font-size:17px;
     font-weight:bold;
+    cursor:pointer;
 }
 
 #scanBtn{
@@ -57,13 +64,37 @@ button{
     color:white;
 }
 
+button:disabled{
+    opacity:0.5;
+}
+
 #status{
-    margin-top:20px;
-    padding:15px;
+    margin-top:18px;
+    padding:12px;
     background:#eee;
     border-radius:8px;
     text-align:center;
     font-weight:bold;
+}
+
+#result{
+    margin-top:15px;
+}
+
+#result img{
+    width:100%;
+    height:auto;
+    display:block;
+    border:1px solid #ccc;
+    border-radius:8px;
+}
+
+.message{
+    padding:15px;
+    background:#fafafa;
+    border:1px solid #ddd;
+    border-radius:8px;
+    text-align:center;
 }
 </style>
 </head>
@@ -92,6 +123,8 @@ button{
     READY
 </div>
 
+<div id="result"></div>
+
 </div>
 
 <script>
@@ -100,6 +133,10 @@ const fileInput = document.getElementById("fileInput");
 const scanBtn = document.getElementById("scanBtn");
 const clearBtn = document.getElementById("clearBtn");
 const statusBox = document.getElementById("status");
+const resultBox = document.getElementById("result");
+
+
+/* FILE SELECT */
 
 fileInput.addEventListener("change", function(){
 
@@ -117,181 +154,114 @@ fileInput.addEventListener("change", function(){
 
 });
 
-scanBtn.addEventListener("click", function(){
 
-    statusBox.innerText = "SCAN BUTTON WORKING";
+/* SCAN */
+
+scanBtn.addEventListener("click", async function(){
+
+    const file = fileInput.files[0];
+
+    if(!file){
+
+        statusBox.innerText =
+            "PLEASE SELECT REPORT";
+
+        alert("Please select JPG or PNG report");
+
+        return;
+    }
+
+    try{
+
+        scanBtn.disabled = true;
+
+        resultBox.innerHTML = "";
+
+        statusBox.innerText =
+            "STARTING SCAN...";
+
+
+        const result =
+            await Tesseract.recognize(
+                file,
+                "eng",
+                {
+                    logger: function(info){
+
+                        if(info.status){
+
+                            let msg = info.status;
+
+                            if(info.progress !== undefined){
+
+                                msg +=
+                                    " " +
+                                    Math.round(
+                                        info.progress * 100
+                                    ) +
+                                    "%";
+                            }
+
+                            statusBox.innerText = msg;
+                        }
+                    }
+                }
+            );
+
+
+        /* SCAN SUCCESS */
+
+        statusBox.innerText =
+            "SCAN COMPLETE";
+
+
+        /* SHOW ORIGINAL REPORT */
+
+        const imageURL =
+            URL.createObjectURL(file);
+
+        const image =
+            document.createElement("img");
+
+        image.src = imageURL;
+
+        image.alt =
+            "Inspection Report";
+
+        resultBox.appendChild(image);
+
+
+    }catch(error){
+
+        console.error(error);
+
+        statusBox.innerText =
+            "SCAN ERROR";
+
+        resultBox.innerHTML =
+            '<div class="message">' +
+            'Unable to scan this report.' +
+            '</div>';
+
+    }finally{
+
+        scanBtn.disabled = false;
+
+    }
 
 });
+
+
+/* CLEAR */
 
 clearBtn.addEventListener("click", function(){
 
     fileInput.value = "";
 
-    statusBox.innerText = "CLEAR BUTTON WORKING";
+    resultBox.innerHTML = "";
 
-});
-
-</script>
-
-</body>
-</html>min =
-                    Math.min(
-                        values[i],
-                        values[j]
-                    );
-
-                    let max =
-                    Math.max(
-                        values[i],
-                        values[j]
-                    );
-
-
-                    /*
-                    Ignore huge unrelated
-                    numbers.
-                    */
-
-                    if(
-                        max-min > 1000
-                    ){
-
-                        continue;
-
-                    }
-
-
-                    /*
-                    Blue value outside
-                    printed range.
-                    */
-
-                    if(
-                        blueNumber < min ||
-                        blueNumber > max
-                    ){
-
-                        foundError=true;
-
-                        break;
-
-                    }
-
-                }
-
-
-                if(foundError)
-                    break;
-
-            }
-
-
-            if(foundError){
-
-                errors.push({
-                    region:region,
-                    value:blueNumber
-                });
-
-            }
-
-        }
-
-
-        /*
-        Draw circles ONLY for
-        detected errors.
-        */
-
-        if(errors.length){
-
-            for(const e of errors){
-
-                drawCircle(
-                    ctx,
-                    e.region
-                );
-
-            }
-
-
-            statusBox.innerText =
-            errors.length +
-            " ERROR VALUE(S) DETECTED";
-
-
-            const page =
-            document.createElement("div");
-
-            page.className="page";
-
-
-            const title =
-            document.createElement("div");
-
-            title.className="errorTitle";
-
-            title.innerText =
-            "ERROR PAGE DETECTED";
-
-
-            const marked =
-            document.createElement("img");
-
-            marked.src =
-            canvas.toDataURL(
-                "image/jpeg",
-                0.92
-            );
-
-
-            page.appendChild(title);
-
-            page.appendChild(marked);
-
-            resultBox.appendChild(page);
-
-        }
-        else{
-
-            statusBox.innerText =
-            "NO CLEAR ERROR DETECTED";
-
-            resultBox.innerHTML =
-            "<div style='text-align:center;padding:20px;font-weight:bold;'>"+
-            "No error page detected"+
-            "</div>";
-
-        }
-
-    }
-    catch(error){
-
-        console.error(error);
-
-        statusBox.innerText =
-        "SCAN ERROR";
-
-        resultBox.innerHTML =
-        "<div style='text-align:center;padding:20px;'>"+
-        "Unable to analyse this report."+
-        "</div>";
-
-    }
-
-
-    scanBtn.disabled=false;
-
-});
-
-
-clearBtn.addEventListener("click",function(){
-
-    fileInput.value="";
-
-    resultBox.innerHTML="";
-
-    statusBox.innerText="READY";
+    statusBox.innerText =
+        "READY";
 
 });
 
