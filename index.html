@@ -2,47 +2,48 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
 <title>GTN Inspection Report Scanner</title>
 
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-
 <style>
-*{box-sizing:border-box}
+*{
+    box-sizing:border-box;
+}
 
 body{
     margin:0;
-    padding:15px;
+    padding:20px;
     background:#f2f4f7;
     font-family:Arial,sans-serif;
 }
 
 .container{
-    max-width:900px;
+    max-width:600px;
     margin:auto;
     background:white;
-    padding:18px;
+    padding:20px;
     border-radius:12px;
-    box-shadow:0 2px 10px rgba(0,0,0,.1);
+    box-shadow:0 2px 10px rgba(0,0,0,0.1);
 }
 
-h2{text-align:center}
+h2{
+    text-align:center;
+}
 
 input{
     width:100%;
     padding:12px;
-    border:1px solid #ccc;
-    border-radius:8px;
+    margin-top:10px;
 }
 
 button{
     width:100%;
-    padding:14px;
+    padding:15px;
     margin-top:12px;
     border:0;
     border-radius:8px;
-    font-size:16px;
+    font-size:17px;
     font-weight:bold;
 }
 
@@ -57,34 +58,12 @@ button{
 }
 
 #status{
-    margin-top:15px;
-    padding:12px;
+    margin-top:20px;
+    padding:15px;
     background:#eee;
     border-radius:8px;
     text-align:center;
     font-weight:bold;
-}
-
-#result{
-    margin-top:15px;
-}
-
-.page{
-    margin-top:15px;
-    border:1px solid #ddd;
-    padding:10px;
-    border-radius:8px;
-}
-
-.page img{
-    width:100%;
-    display:block;
-}
-
-.errorTitle{
-    color:red;
-    font-weight:bold;
-    margin-bottom:8px;
 }
 </style>
 </head>
@@ -98,494 +77,64 @@ button{
 <input
     type="file"
     id="fileInput"
-    accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+    accept="image/jpeg,image/png,image/jpg"
 >
 
-<button id="scanBtn">SCAN REPORTS</button>
+<button id="scanBtn">
+    SCAN REPORTS
+</button>
 
-<button id="clearBtn">CLEAR</button>
+<button id="clearBtn">
+    CLEAR
+</button>
 
-<div id="status">READY</div>
-
-<div id="result"></div>
+<div id="status">
+    READY
+</div>
 
 </div>
 
 <script>
 
-const fileInput=document.getElementById("fileInput");
-const scanBtn=document.getElementById("scanBtn");
-const clearBtn=document.getElementById("clearBtn");
-const statusBox=document.getElementById("status");
-const resultBox=document.getElementById("result");
+const fileInput = document.getElementById("fileInput");
+const scanBtn = document.getElementById("scanBtn");
+const clearBtn = document.getElementById("clearBtn");
+const statusBox = document.getElementById("status");
 
+fileInput.addEventListener("change", function(){
 
-/* --------------------------------------------------
-   FILE
--------------------------------------------------- */
+    if(fileInput.files.length > 0){
 
-fileInput.addEventListener("change",function(){
+        statusBox.innerText =
+            "FILE SELECTED: " +
+            fileInput.files[0].name;
 
-    if(fileInput.files.length){
+    }else{
 
-        statusBox.innerText=
-        "FILE SELECTED: "+fileInput.files[0].name;
+        statusBox.innerText = "READY";
 
     }
 
 });
 
+scanBtn.addEventListener("click", function(){
 
-/* --------------------------------------------------
-   NUMBER
--------------------------------------------------- */
+    statusBox.innerText = "SCAN BUTTON WORKING";
 
-function getNumbers(text){
+});
 
-    if(!text)return[];
+clearBtn.addEventListener("click", function(){
 
-    const m=text.match(/[-+]?\d+(?:\.\d+)?/g);
+    fileInput.value = "";
 
-    if(!m)return[];
+    statusBox.innerText = "CLEAR BUTTON WORKING";
 
-    return m
-    .map(Number)
-    .filter(n=>Number.isFinite(n));
+});
 
-}
+</script>
 
-
-/* --------------------------------------------------
-   BLUE PIXEL
--------------------------------------------------- */
-
-function isBlue(r,g,b){
-
-    return(
-        b>65 &&
-        b>r*1.12 &&
-        b>g*1.02 &&
-        b-r>18
-    );
-
-}
-
-
-/* --------------------------------------------------
-   BLUE REGIONS
--------------------------------------------------- */
-
-function findBlueRegions(canvas){
-
-    const ctx=canvas.getContext("2d");
-
-    const w=canvas.width;
-    const h=canvas.height;
-
-    const img=ctx.getImageData(0,0,w,h);
-
-    const data=img.data;
-
-    const step=4;
-
-    const sw=Math.ceil(w/step);
-    const sh=Math.ceil(h/step);
-
-    const mask=new Uint8Array(sw*sh);
-
-    for(let y=0;y<sh;y++){
-
-        for(let x=0;x<sw;x++){
-
-            const px=Math.min(w-1,x*step);
-            const py=Math.min(h-1,y*step);
-
-            const i=(py*w+px)*4;
-
-            if(
-                isBlue(
-                    data[i],
-                    data[i+1],
-                    data[i+2]
-                )
-            ){
-                mask[y*sw+x]=1;
-            }
-
-        }
-
-    }
-
-
-    const visited=new Uint8Array(sw*sh);
-
-    const regions=[];
-
-
-    for(let y=0;y<sh;y++){
-
-        for(let x=0;x<sw;x++){
-
-            const p=y*sw+x;
-
-            if(!mask[p]||visited[p])
-                continue;
-
-
-            const queue=[[x,y]];
-
-            visited[p]=1;
-
-            let minX=x;
-            let maxX=x;
-            let minY=y;
-            let maxY=y;
-
-            let count=0;
-
-
-            while(queue.length){
-
-                const item=queue.pop();
-
-                const cx=item[0];
-                const cy=item[1];
-
-                count++;
-
-                minX=Math.min(minX,cx);
-                maxX=Math.max(maxX,cx);
-
-                minY=Math.min(minY,cy);
-                maxY=Math.max(maxY,cy);
-
-
-                const neighbours=[
-                    [cx+1,cy],
-                    [cx-1,cy],
-                    [cx,cy+1],
-                    [cx,cy-1]
-                ];
-
-
-                for(const n of neighbours){
-
-                    const nx=n[0];
-                    const ny=n[1];
-
-                    if(
-                        nx>=0 &&
-                        nx<sw &&
-                        ny>=0 &&
-                        ny<sh
-                    ){
-
-                        const np=ny*sw+nx;
-
-                        if(
-                            mask[np] &&
-                            !visited[np]
-                        ){
-
-                            visited[np]=1;
-                            queue.push([nx,ny]);
-
-                        }
-
-                    }
-
-                }
-
-            }
-
-
-            const width=(maxX-minX+1)*step;
-            const height=(maxY-minY+1)*step;
-
-
-            if(
-                count>=3 &&
-                width>=5 &&
-                height>=3
-            ){
-
-                regions.push({
-                    x:minX*step,
-                    y:minY*step,
-                    width:width,
-                    height:height
-                });
-
-            }
-
-        }
-
-    }
-
-
-    return mergeRegions(regions);
-
-}
-
-
-/* --------------------------------------------------
-   MERGE BLUE PIECES
--------------------------------------------------- */
-
-function mergeRegions(regions){
-
-    const result=[];
-
-    regions.sort((a,b)=>a.y-b.y);
-
-
-    for(const r of regions){
-
-        let merged=false;
-
-
-        for(const m of result){
-
-            const sameRow=
-                r.y<m.y+m.height+25 &&
-                r.y+r.height>m.y-25;
-
-            const closeX=
-                r.x<m.x+m.width+100 &&
-                r.x+r.width>m.x-100;
-
-
-            if(sameRow&&closeX){
-
-                const x1=Math.min(m.x,r.x);
-                const y1=Math.min(m.y,r.y);
-
-                const x2=Math.max(
-                    m.x+m.width,
-                    r.x+r.width
-                );
-
-                const y2=Math.max(
-                    m.y+m.height,
-                    r.y+r.height
-                );
-
-                m/500
-    );
-
-    ctx.beginPath();
-
-    ctx.ellipse(
-        cx,
-        cy,
-        rx,
-        ry,
-        0,
-        0,
-        Math.PI*2
-    );
-
-    ctx.stroke();
-
-    ctx.restore();
-
-}
-
-
-scanBtn.addEventListener("click",async function(){
-
-    const file =
-    fileInput.files[0];
-
-    if(!file){
-
-        statusBox.innerText =
-        "PLEASE SELECT JPEG OR PNG REPORT";
-
-        return;
-
-    }
-
-
-    scanBtn.disabled=true;
-
-    resultBox.innerHTML="";
-
-
-    try{
-
-        statusBox.innerText =
-        "READING REPORT...";
-
-
-        const img =
-        new Image();
-
-
-        await new Promise(function(resolve,reject){
-
-            img.onload=resolve;
-
-            img.onerror=reject;
-
-            img.src=
-            URL.createObjectURL(file);
-
-        });
-
-
-        const canvas =
-        document.createElement("canvas");
-
-        canvas.width =
-        img.naturalWidth;
-
-        canvas.height =
-        img.naturalHeight;
-
-        const ctx =
-        canvas.getContext("2d");
-
-        ctx.drawImage(
-            img,
-            0,
-            0
-        );
-
-
-        statusBox.innerText =
-        "READING PRINTED VALUES...";
-
-
-        const ocr =
-        await Tesseract.recognize(
-            file,
-            "eng",
-            {
-                logger:function(info){
-
-                    if(
-                        info.status ===
-                        "recognizing text"
-                    ){
-
-                        statusBox.innerText =
-                        "ANALYSING REPORT... " +
-                        Math.round(
-                            info.progress*100
-                        ) +
-                        "%";
-
-                    }
-
-                }
-            }
-        );
-
-
-        const words =
-        parseOCRWords(
-            ocr.data
-        );
-
-
-        statusBox.innerText =
-        "FINDING BLUE MEASUREMENTS...";
-
-
-        const blueRegions =
-        findBlueRegions(canvas);
-
-
-        /*
-        Try to identify each blue number.
-        */
-
-        const errors=[];
-
-
-        for(
-            const region of blueRegions
-        ){
-
-            const blueNumber =
-            await readBlueNumber(
-                canvas,
-                region
-            );
-
-
-            if(
-                blueNumber === null
-            ){
-
-                continue;
-
-            }
-
-
-            region.cx =
-            region.x+
-            region.width/2;
-
-            region.cy =
-            region.y+
-            region.height/2;
-
-
-            const nearby =
-            nearbyNumbers(
-                region,
-                words
-            );
-
-
-            /*
-            Need at least two printed
-            numeric values nearby to
-            form a possible MIN/MAX range.
-            */
-
-            const values =
-            nearby
-            .map(w=>w.value)
-            .filter(function(n){
-
-                return (
-                    Math.abs(n)<10000
-                );
-
-            });
-
-
-            if(values.length < 2){
-
-                continue;
-
-            }
-
-
-            let foundError=false;
-
-
-            /*
-            Test nearby pairs as
-            possible MIN/MAX.
-            */
-
-            for(
-                let i=0;
-                i<values.length;
-                i++
-            ){
-
-                for(
-                    let j=i+1;
-                    j<values.length;
-                    j++
-                ){
-
-                    let min =
+</body>
+</html>min =
                     Math.min(
                         values[i],
                         values[j]
