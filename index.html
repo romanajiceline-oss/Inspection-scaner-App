@@ -32,7 +32,7 @@
     }
 
     .container {
-      max-width: 700px;
+      max-width: 750px;
       margin: 20px auto;
       padding: 15px;
     }
@@ -72,6 +72,7 @@
       background: #1f4e79;
       color: white;
       font-size: 16px;
+      cursor: pointer;
     }
 
     .clear-btn {
@@ -107,6 +108,33 @@
       word-break: break-word;
     }
 
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+    }
+
+    .data-table th,
+    .data-table td {
+      border: 1px solid #ddd;
+      padding: 10px;
+      text-align: left;
+    }
+
+    .data-table th {
+      background: #e9eef3;
+    }
+
+    .ok {
+      color: #2e7d32;
+      font-weight: bold;
+    }
+
+    .not-ok {
+      color: #c62828;
+      font-weight: bold;
+    }
+
     .footer {
       text-align: center;
       padding: 20px;
@@ -121,19 +149,31 @@
 <body>
 
   <div class="header">
-    <h1>Inspection Report Scanner</h1>
+
+    <h1>
+      Inspection Report Scanner
+    </h1>
+
   </div>
 
 
   <div class="container">
 
+
+    <!-- UPLOAD -->
+
     <div class="card">
 
-      <h2>Upload Inspection Reports</h2>
+      <h2>
+        Upload Inspection Reports
+      </h2>
+
 
       <div class="upload-box">
 
-        <p>Select PDF or Photo files</p>
+        <p>
+          Select PDF or Photo files
+        </p>
 
         <input
           type="file"
@@ -162,14 +202,81 @@
       </button>
 
 
-      <div id="status" class="status"></div>
+      <div
+        id="status"
+        class="status"
+      ></div>
 
     </div>
 
 
+    <!-- EXTRACTED DATA -->
+
     <div class="card">
 
-      <h2>Inspection Result</h2>
+      <h2>
+        Inspection Data
+      </h2>
+
+
+      <table class="data-table">
+
+        <tr>
+          <th>Field</th>
+          <th>Detected Value</th>
+        </tr>
+
+        <tr>
+          <td>Part No</td>
+          <td id="partNo">Not detected</td>
+        </tr>
+
+        <tr>
+          <td>Drawing No</td>
+          <td id="drawingNo">Not detected</td>
+        </tr>
+
+        <tr>
+          <td>Inspection Date</td>
+          <td id="inspectionDate">Not detected</td>
+        </tr>
+
+        <tr>
+          <td>Inspector</td>
+          <td id="inspector">Not detected</td>
+        </tr>
+
+      </table>
+
+    </div>
+
+
+    <!-- DIMENSIONS -->
+
+    <div class="card">
+
+      <h2>
+        Dimension Results
+      </h2>
+
+
+      <div id="dimensionResults">
+
+        No dimensions detected yet.
+
+      </div>
+
+    </div>
+
+
+    <!-- RAW TEXT -->
+
+    <div class="card">
+
+      <h2>
+        Scanned Text
+      </h2>
+
 
       <div
         id="resultText"
@@ -180,26 +287,32 @@
 
     </div>
 
+
   </div>
 
 
   <div class="footer">
+
     Inspection Report Scanner App
+
   </div>
 
 
-  <!-- OCR LIBRARY -->
+  <!-- OCR -->
 
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
 
-  <!-- PDF LIBRARY -->
+  <!-- PDF -->
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs"
-          type="module"></script>
+  <script
+    src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs"
+    type="module">
+  </script>
 
 
   <script type="module">
+
 
     import * as pdfjsLib from
     "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs";
@@ -211,11 +324,14 @@
 
     window.processReports = async function() {
 
+
       const input =
       document.getElementById("fileInput");
 
+
       const status =
       document.getElementById("status");
+
 
       const result =
       document.getElementById("resultText");
@@ -240,9 +356,18 @@
       Array.from(input.files);
 
 
-      for (let i = 0; i < files.length; i++) {
+      let combinedText = "";
 
-        const file = files[i];
+
+      for (
+        let i = 0;
+        i < files.length;
+        i++
+      ) {
+
+
+        const file =
+        files[i];
 
 
         if (
@@ -250,7 +375,14 @@
           file.type === "image/png"
         ) {
 
+
+          const text =
           await scanImage(file);
+
+
+          combinedText +=
+          "\n" + text;
+
 
         }
 
@@ -259,11 +391,22 @@
           file.type === "application/pdf"
         ) {
 
+
+          const text =
           await scanPDF(file);
+
+
+          combinedText +=
+          "\n" + text;
 
         }
 
       }
+
+
+      extractInspectionData(
+        combinedText
+      );
 
 
       status.innerHTML =
@@ -274,11 +417,9 @@
 
     async function scanImage(file) {
 
+
       const status =
       document.getElementById("status");
-
-      const result =
-      document.getElementById("resultText");
 
 
       status.innerHTML =
@@ -287,6 +428,7 @@
 
 
       try {
+
 
         const ocr =
         await Tesseract.recognize(
@@ -299,10 +441,12 @@
 
             logger: function(info) {
 
+
               if (
                 info.status ===
                 "recognizing text"
               ) {
+
 
                 status.innerHTML =
                 "⏳ " +
@@ -322,34 +466,14 @@
         );
 
 
-        const text =
-        ocr.data.text.trim();
-
-
-        result.innerHTML +=
-        "<hr>" +
-        "<h3>📷 " +
-        file.name +
-        "</h3>" +
-        "<p>" +
-        (
-          text ||
-          "No readable text found."
-        ).replace(
-          /\n/g,
-          "<br>"
-        ) +
-        "</p>";
+        return ocr.data.text;
 
       }
 
 
       catch(error) {
 
-        result.innerHTML +=
-        "<p>❌ Error scanning " +
-        file.name +
-        "</p>";
+        return "";
 
       }
 
@@ -358,35 +482,32 @@
 
     async function scanPDF(file) {
 
+
       const status =
       document.getElementById("status");
 
-      const result =
-      document.getElementById("resultText");
-
 
       status.innerHTML =
-      "⏳ Opening PDF: " +
+      "⏳ Reading PDF: " +
       file.name;
 
 
       try {
+
 
         const arrayBuffer =
         await file.arrayBuffer();
 
 
         const pdf =
-        await pdfjsLib.getDocument({
+        await pdfjsLib
+        .getDocument({
           data: arrayBuffer
-        }).promise;
+        })
+        .promise;
 
 
-        result.innerHTML +=
-        "<hr>" +
-        "<h3>📄 " +
-        file.name +
-        "</h3>";
+        let completeText = "";
 
 
         for (
@@ -397,7 +518,7 @@
 
 
           status.innerHTML =
-          "⏳ Reading PDF page " +
+          "⏳ PDF page " +
           pageNumber +
           " / " +
           pdf.numPages;
@@ -413,7 +534,7 @@
           await page.getTextContent();
 
 
-          let pageText =
+          const pageText =
           textContent.items
           .map(
             item => item.str
@@ -421,60 +542,167 @@
           .join(" ");
 
 
-          result.innerHTML +=
-          "<p>" +
-          "<b>Page " +
-          pageNumber +
-          ":</b><br>" +
-          (
-            pageText ||
-            "No selectable text found on this page."
-          ) +
-          "</p>";
+          completeText +=
+          "\n" +
+          pageText;
 
         }
+
+
+        return completeText;
 
       }
 
 
       catch(error) {
 
-        result.innerHTML +=
-        "<p>❌ Unable to read PDF: " +
-        file.name +
-        "</p>";
+        return "";
 
       }
 
     }
 
 
-    window.clearFiles = function() {
+    function extractInspectionData(text) {
 
+
+      const cleanText =
+      text.replace(
+        /\s+/g,
+        " "
+      );
+
+
+      /*
+        PART NUMBER
+      */
+
+      let partMatch =
+      cleanText.match(
+        /(?:Part\s*No|Part\s*Number|Part)\s*[:\-]?\s*([A-Za-z0-9\-\/]+)/i
+      );
+
+
+      if (partMatch) {
+
+        document.getElementById(
+          "partNo"
+        ).innerText =
+        partMatch[1];
+
+      }
+
+
+      /*
+        DRAWING NUMBER
+      */
+
+      let drawingMatch =
+      cleanText.match(
+        /(?:Drawing\s*No|Drawing\s*Number|DWG)\s*[:\-]?\s*([A-Za-z0-9\-\/]+)/i
+      );
+
+
+      if (drawingMatch) {
+
+        document.getElementById(
+          "drawingNo"
+        ).innerText =
+        drawingMatch[1];
+
+      }
+
+
+      /*
+        DATE
+      */
+
+      let dateMatch =
+      cleanText.match(
+        /(?:Date|Inspection\s*Date)\s*[:\-]?\s*(\d{1,4}[\/\-]\d{1,2}[\/\-]\d{1,4})/i
+      );
+
+
+      if (dateMatch) {
+
+        document.getElementById(
+          "inspectionDate"
+        ).innerText =
+        dateMatch[1];
+
+      }
+
+
+      /*
+        INSPECTOR
+      */
+
+      let inspectorMatch =
+      cleanText.match(
+        /(?:Inspector|Inspected\s*By)\s*[:\-]?\s*([A-Za-z ]{2,40})/i
+      );
+
+
+      if (inspectorMatch) {
+
+        document.getElementById(
+          "inspector"
+        ).innerText =
+        inspectorMatch[1].trim();
+
+      }
+
+
+      /*
+        DIMENSIONS
+      */
+
+      const numbers =
+      cleanText.match(
+        /\b\d+(?:\.\d+)?\s*(?:mm|MM)\b/g
+      );
+
+
+      const dimensionBox =
       document.getElementById(
-        "fileInput"
-      ).value = "";
+        "dimensionResults"
+      );
 
 
-      document.getElementById(
-        "fileList"
-      ).innerHTML = "";
+      if (
+        numbers &&
+        numbers.length > 0
+      ) {
 
 
-      document.getElementById(
-        "status"
-      ).style.display = "none";
+        dimensionBox.innerHTML =
+        "<ul>" +
+        numbers
+        .map(
+          value =>
+          "<li>" +
+          value +
+          "</li>"
+        )
+        .join("") +
+        "</ul>";
+
+      }
 
 
-      document.getElementById(
-        "resultText"
-      ).innerHTML =
-      "No reports scanned yet.";
+      else {
 
-    };
+
+        dimensionBox.innerHTML =
+        "No dimensions detected yet.";
+
+      }
+
+    }
 
 
     window.showFiles = function() {
+
 
       const input =
       document.getElementById(
@@ -496,6 +724,7 @@
         i < input.files.length;
         i++
       ) {
+
 
         const file =
         input.files[i];
@@ -528,6 +757,62 @@
         );
 
       }
+
+    };
+
+
+    window.clearFiles = function() {
+
+
+      document.getElementById(
+        "fileInput"
+      ).value = "";
+
+
+      document.getElementById(
+        "fileList"
+      ).innerHTML = "";
+
+
+      document.getElementById(
+        "status"
+      ).style.display = "none";
+
+
+      document.getElementById(
+        "resultText"
+      ).innerHTML =
+      "No reports scanned yet.";
+
+
+      document.getElementById(
+        "partNo"
+      ).innerText =
+      "Not detected";
+
+
+      document.getElementById(
+        "drawingNo"
+      ).innerText =
+      "Not detected";
+
+
+      document.getElementById(
+        "inspectionDate"
+      ).innerText =
+      "Not detected";
+
+
+      document.getElementById(
+        "inspector"
+      ).innerText =
+      "Not detected";
+
+
+      document.getElementById(
+        "dimensionResults"
+      ).innerHTML =
+      "No dimensions detected yet.";
 
     };
 
