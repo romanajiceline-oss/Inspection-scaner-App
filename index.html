@@ -23,7 +23,6 @@ body{
     padding:15px;
     background:#f2f4f7;
     font-family:Arial,sans-serif;
-    color:#222;
 }
 
 .container{
@@ -40,7 +39,7 @@ h2{
     margin-top:0;
 }
 
-input[type=file]{
+input{
     width:100%;
     padding:12px;
     border:1px solid #ccc;
@@ -74,41 +73,35 @@ button:disabled{
 #status{
     margin-top:15px;
     padding:12px;
-    background:#eeeeee;
+    background:#eee;
     border-radius:8px;
     text-align:center;
     font-weight:bold;
 }
 
-#results{
+.resultPage{
     margin-top:20px;
-}
-
-.problemPage{
-    margin-bottom:25px;
-    border:2px solid #d32f2f;
+    border:3px solid red;
     border-radius:10px;
     padding:10px;
-    background:#fff;
 }
 
-.problemPage h3{
-    margin:5px 0 10px 0;
-    color:#c62828;
+.resultPage h3{
+    color:red;
+    margin:5px 0 12px;
 }
 
-.problemPage img{
+.resultPage img{
     width:100%;
-    height:auto;
     display:block;
-    border-radius:6px;
 }
 
 .noError{
+    margin-top:20px;
     padding:18px;
-    text-align:center;
     background:#e8f5e9;
     border-radius:8px;
+    text-align:center;
     font-weight:bold;
 }
 
@@ -130,15 +123,15 @@ button:disabled{
 >
 
 <button id="scanBtn">
-    SCAN REPORTS
+SCAN REPORTS
 </button>
 
 <button id="clearBtn">
-    CLEAR
+CLEAR
 </button>
 
 <div id="status">
-    READY
+READY
 </div>
 
 <div id="results"></div>
@@ -149,180 +142,85 @@ button:disabled{
 <script>
 
 const fileInput =
-    document.getElementById("fileInput");
+document.getElementById("fileInput");
 
 const scanBtn =
-    document.getElementById("scanBtn");
+document.getElementById("scanBtn");
 
 const clearBtn =
-    document.getElementById("clearBtn");
+document.getElementById("clearBtn");
 
 const statusBox =
-    document.getElementById("status");
+document.getElementById("status");
 
-const resultsBox =
-    document.getElementById("results");
+const results =
+document.getElementById("results");
 
 
-/* ---------------------------------------
+/* ================================
    FILE SELECT
---------------------------------------- */
+================================ */
 
-fileInput.addEventListener("change",function(){
+fileInput.addEventListener(
+"change",
+function(){
 
-    if(fileInput.files.length > 0){
+    if(fileInput.files.length){
 
         statusBox.innerText =
-            fileInput.files.length +
-            " file(s) selected";
+        fileInput.files.length +
+        " file(s) selected";
 
     }else{
 
-        statusBox.innerText = "READY";
+        statusBox.innerText =
+        "READY";
 
     }
 
 });
 
 
-/* ---------------------------------------
+/* ================================
    CLEAR
---------------------------------------- */
+================================ */
 
-clearBtn.addEventListener("click",function(){
+clearBtn.addEventListener(
+"click",
+function(){
 
     fileInput.value = "";
 
-    resultsBox.innerHTML = "";
+    results.innerHTML = "";
 
     statusBox.innerText = "READY";
 
 });
 
 
-/* ---------------------------------------
+/* ================================
    SCAN
---------------------------------------- */
+================================ */
 
-scanBtn.addEventListener("click",async function(){
+scanBtn.addEventListener(
+"click",
+async function(){
 
-    try{
+    const files =
+    fileInput.files;
 
-        const files = fileInput.files;
-
-        if(!files.length){
-
-            alert("Please select inspection report");
-
-            return;
-
-        }
-
-        scanBtn.disabled = true;
-
-        clearBtn.disabled = true;
-
-        resultsBox.innerHTML = "";
-
-        let problemFound = false;
-
-        for(let i=0;i<files.length;i++){
-
-            const file = files[i];
-
-            statusBox.innerText =
-                "SCANNING " +
-                (i+1) +
-                " / " +
-                files.length;
-
-            const result =
-                await scanImage(file);
-
-            if(result.problem){
-
-                problemFound = true;
-
-                showProblemPage(
-                    result.canvas,
-                    i+1,
-                    result.count
-                );
-
-            }
-
-        }
-
-
-        if(!problemFound){
-
-            resultsBox.innerHTML =
-                '<div class="noError">' +
-                'No error page detected' +
-                '</div>';
-
-        }
-
-
-        statusBox.innerText =
-            "SCAN COMPLETE";
-
-
-    }catch(error){
-
-        console.error(error);
-
-        statusBox.innerText =
-            "SCAN ERROR";
+    if(!files.length){
 
         alert(
-            "Scan error: " +
-            error.message
+        "Please select inspection report"
         );
 
+        return;
     }
 
+    scanBtn.disabled = true;
+    clearBtn.disabled = true;
 
-    scanBtn.disabled = false;
+    results.innerHTML = "";
 
-    clearBtn.disabled = false;
-
-});
-
-
-/* ---------------------------------------
-   SCAN IMAGE
---------------------------------------- */
-
-async function scanImage(file){
-
-    const image =
-        await loadImage(file);
-
-
-    const canvas =
-        document.createElement("canvas");
-
-    canvas.width =
-        image.naturalWidth;
-
-    canvas.height =
-        image.naturalHeight;
-
-
-    const ctx =
-        canvas.getContext("2d");
-
-    ctx.drawImage(
-        image,
-        0,
-        0
-    );
-
-
-    /*
-       OCR ORIGINAL IMAGE
-    */
-
-    const ocr =
-        await T
+    let error
