@@ -2,20 +2,23 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
 <title>GTN Inspection Report Scanner</title>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
 <style>
-*{box-sizing:border-box}
+*{
+    box-sizing:border-box;
+}
 
 body{
     margin:0;
     padding:15px;
     background:#f2f4f7;
     font-family:Arial,sans-serif;
+    color:#222;
 }
 
 .container{
@@ -24,27 +27,29 @@ body{
     background:#fff;
     padding:20px;
     border-radius:12px;
-    box-shadow:0 2px 10px rgba(0,0,0,.1);
+    box-shadow:0 2px 10px rgba(0,0,0,.10);
 }
 
 h2{
     text-align:center;
+    margin-top:0;
 }
 
-input{
+input[type=file]{
     width:100%;
     padding:12px;
     border:1px solid #ccc;
     border-radius:8px;
+    background:#fafafa;
 }
 
 button{
     width:100%;
-    padding:15px;
+    padding:14px;
     margin-top:12px;
     border:0;
     border-radius:8px;
-    font-size:17px;
+    font-size:16px;
     font-weight:bold;
 }
 
@@ -63,24 +68,29 @@ button:disabled{
 }
 
 #status{
-    margin-top:15px;
+    margin-top:18px;
     padding:12px;
-    background:#eee;
+    background:#f1f1f1;
     border-radius:8px;
     text-align:center;
     font-weight:bold;
 }
 
 #result{
-    margin-top:20px;
+    margin-top:15px;
+}
+
+.canvasBox{
+    width:100%;
+    overflow:hidden;
+    border:1px solid #ddd;
+    border-radius:8px;
 }
 
 canvas{
     width:100%;
     height:auto;
     display:block;
-    border:1px solid #ccc;
-    border-radius:8px;
 }
 </style>
 </head>
@@ -97,15 +107,22 @@ canvas{
     accept="image/jpeg,image/png,image/jpg"
 >
 
-<button id="scanBtn">SCAN REPORTS</button>
+<button id="scanBtn">
+    SCAN REPORTS
+</button>
 
-<button id="clearBtn">CLEAR</button>
+<button id="clearBtn">
+    CLEAR
+</button>
 
-<div id="status">READY</div>
+<div id="status">
+    READY
+</div>
 
 <div id="result"></div>
 
 </div>
+
 
 <script>
 
@@ -125,442 +142,374 @@ const resultBox =
     document.getElementById("result");
 
 
+
 /* =========================
-   LOAD IMAGE
+   FILE SELECT
 ========================= */
 
-function loadImage(file){
+fileInput.addEventListener(
+    "change",
+    function(){
 
-    return new Promise(function(resolve,reject){
+        if(fileInput.files.length){
 
-        const url=URL.createObjectURL(file);
+            statusBox.innerText =
+                "FILE SELECTED: " +
+                fileInput.files[0].name;
 
-        const img=new Image();
+        }
 
-        img.onload=function(){
+    }
+);
 
-            URL.revokeObjectURL(url);
-            resolve(img);
 
-        };
 
-        img.onerror=reject;
-        img.src=url;
+/* =========================
+   BLUE INK DETECTION
+========================= */
 
-    });
+function isBlue(r,g,b){
+
+    return (
+        b > 85 &&
+        b > r * 1.15 &&
+        b > g * 1.03 &&
+        (b-r) > 18
+    );
 
 }
 
 
-/* =========================
-   BLUE COMPONENTS
-========================= */
 
-function findBlueComponents(img){
+function findBluePixels(canvas){
 
-    const maxWidth=1000;
+    const ctx =
+        canvas.getContext(
+            "2d",
+            {willReadFrequently:true}
+        );
 
-    const scale=
-        img.width>maxWidth
-        ? maxWidth/img.width
-        : 1;
+    const w = canvas.width;
+    const h = canvas.height;
 
-    const width=
-        Math.round(img.width*scale);
-
-    const height=
-        Math.round(img.height*scale);
-
-    const c=document.createElement("canvas");
-
-    c.width=width;
-    c.height=height;
-
-    const ctx=c.getContext("2d");
-
-    ctx.drawImage(
-        img,
-        0,
-        0,
-        width,
-        height
-    );
-
-    const data=
+    const img =
         ctx.getImageData(
             0,
             0,
-            width,
-            height
-        ).data;
-
-    const step=3;
-
-    const gw=Math.ceil(width/step);
-    const gh=Math.ceil(height/step);
-
-    const blue=new Uint8Array(gw*gh);
-
-    function isBlue(x,y){
-
-        const px=
-            Math.min(width-1,x*step);
-
-        const py=
-            Math.min(height-1,y*step);
-
-        const i=
-            (py*width+px)*4;
-
-        const r=data[i];
-        const g=data[i+1];
-        const b=data[i+2];
-
-        return(
-            b>80 &&
-            b>r+20 &&
-            b>g+5
+            w,
+            h
         );
-    }
 
-    for(let y=0;y<gh;y++){
+    const data = img.data;
 
-        for(let x=0;x<gw;x++){
+    const step = 3;
 
-            if(isBlue(x,y)){
-                blue[y*gw+x]=1;
-            }
+    const points = [];
 
-        }
-    }
+    for(
+        let y=0;
+        y<h;
+        y+=step
+    ){
 
-    const visited=
-        new Uint8Array(gw*gh);
+        for(
+            let x=0;
+            x<w;
+            x+=step
+        ){
 
-    const regions=[];
+            const i =
+                (y*w+x)*4;
 
-    for(let y=0;y<gh;y++){
-
-        for(let x=0;x<gw;x++){
-
-            const start=y*gw+x;
-
-            if(
-                !blue[start] ||
-                visited[start]
-            ){
-                continue;
-            }
-
-            const queue=[[x,y]];
-
-            visited[start]=1;
-
-            let minX=x;
-            let maxX=x;
-            let minY=y;
-            let maxY=y;
-            let pixels=0;
-
-            while(queue.length){
-
-                const p=queue.pop();
-
-                const cx=p[0];
-                const cy=p[1];
-
-                pixels++;
-
-                minX=Math.min(minX,cx);
-                maxX=Math.max(maxX,cx);
-                minY=Math.min(minY,cy);
-                maxY=Math.max(maxY,cy);
-
-                for(let dy=-1;dy<=1;dy++){
-
-                    for(let dx=-1;dx<=1;dx++){
-
-                        if(dx===0 && dy===0){
-                            continue;
-                        }
-
-                        const nx=cx+dx;
-                        const ny=cy+dy;
-
-                        if(
-                            nx<0 ||
-                            ny<0 ||
-                            nx>=gw ||
-                            ny>=gh
-                        ){
-                            continue;
-                        }
-
-                        const ni=ny*gw+nx;
-
-                        if(
-                            blue[ni] &&
-                            !visited[ni]
-                        ){
-
-                            visited[ni]=1;
-
-                            queue.push([
-                                nx,
-                                ny
-                            ]);
-                        }
-                    }
-                }
-            }
-
-            const rw=maxX-minX+1;
-            const rh=maxY-minY+1;
+            const r=data[i];
+            const g=data[i+1];
+            const b=data[i+2];
 
             if(
-                pixels>=4 &&
-                rw>=2 &&
-                rh>=2
+                isBlue(r,g,b)
             ){
 
-                regions.push({
-                    x:minX*step/scale,
-                    y:minY*step/scale,
-                    w:rw*step/scale,
-                    h:rh*step/scale,
-                    pixels:pixels
+                points.push({
+                    x:x,
+                    y:y
                 });
 
             }
+
         }
+
     }
 
-    return regions;
+    return points;
+
 }
 
 
-/* =========================
-   MERGE CLOSE PARTS
-========================= */
-
-function mergeRegions(regions){
-
-    let result=regions.map(r=>({...r}));
-
-    let changed=true;
-
-    while(changed){
-
-        changed=false;
-
-        for(let i=0;i<result.length;i++){
-
-            for(let j=i+1;j<result.length;j++){
-
-                const a=result[i];
-                const b=result[j];
-
-                const ax=a.x+a.w;
-                const ay=a.y+a.h;
-
-                const bx=b.x+b.w;
-                const by=b.y+b.h;
-
-                const hg=
-                    Math.max(
-                        0,
-                        Math.max(a.x,b.x)-
-                        Math.min(ax,bx)
-                    );
-
-                const vg=
-                    Math.max(
-                        0,
-                        Math.max(a.y,b.y)-
-                        Math.min(ay,by)
-                    );
-
-                if(
-                    hg<=18 &&
-                    vg<=12 &&
-                    Math.abs(
-                        (a.y+a.h/2)-
-                        (b.y+b.h/2)
-                    )<35
-                ){
-
-                    const x=Math.min(a.x,b.x);
-                    const y=Math.min(a.y,b.y);
-
-                    const x2=Math.max(ax,bx);
-                    const y2=Math.max(ay,by);
-
-                    result[i]={
-                        x:x,
-                        y:y,
-                        w:x2-x,
-                        h:y2-y,
-                        pixels:a.pixels+b.pixels
-                    };
-
-                    result.splice(j,1);
-
-                    changed=true;
-                    break;
-                }
-            }
-
-            if(changed)break;
-        }
-    }
-
-    return result;
-}
-
 
 /* =========================
-   CLEAN REGIONS
+   BLUE GROUPS
 ========================= */
 
-function cleanRegions(regions,img){
+function createBlueBoxes(
+    points,
+    canvas
+){
 
-    return regions.filter(function(r){
-
-        if(r.w>img.width*0.15){
-            return false;
-        }
-
-        if(r.h>img.height*0.08){
-            return false;
-        }
-
-        if(r.w<5 || r.h<5){
-            return false;
-        }
-
-        return true;
-
-    });
-}
-
-
-/* =========================
-   OCR ONCE
-========================= */
-
-async function runOCR(file){
-
-    const result=
-        await Tesseract.recognize(
-            file,
-            "eng",
-            {
-                logger:function(info){
-
-                    if(info.status){
-
-                        let s=info.status;
-
-                        if(info.progress!==undefined){
-
-                            s+=" "+
-                            Math.round(
-                                info.progress*100
-                            )+
-                            "%";
-                        }
-
-                        statusBox.innerText=s;
-                    }
-                }
-            }
-        );
-
-    return result.data;
-}
-
-
-/* =========================
-   FIND NUMERIC WORDS
-========================= */
-
-function getNumericWords(data){
-
-    if(
-        !data ||
-        !data.words
-    ){
+    if(!points.length){
         return [];
     }
 
-    return data.words.filter(function(w){
+    const grid =
+        Math.max(
+            16,
+            Math.round(
+                canvas.width/50
+            )
+        );
 
-        const text=
-            (w.text||"").trim();
+    const groups = {};
 
-        return /\d/.test(text);
+    points.forEach(
+        p=>{
 
-    });
+            const gx =
+                Math.floor(
+                    p.x/grid
+                );
+
+            const gy =
+                Math.floor(
+                    p.y/grid
+                );
+
+            const key =
+                gx+"_"+gy;
+
+            if(!groups[key]){
+                groups[key]=[];
+            }
+
+            groups[key].push(p);
+
+        }
+    );
+
+
+    const boxes=[];
+
+    Object.values(groups).forEach(
+        arr=>{
+
+            if(arr.length<3){
+                return;
+            }
+
+            let minX=Infinity;
+            let minY=Infinity;
+            let maxX=-Infinity;
+            let maxY=-Infinity;
+
+            arr.forEach(
+                p=>{
+
+                    minX=Math.min(
+                        minX,p.x
+                    );
+
+                    minY=Math.min(
+                        minY,p.y
+                    );
+
+                    maxX=Math.max(
+                        maxX,p.x
+                    );
+
+                    maxY=Math.max(
+                        maxY,p.y
+                    );
+
+                }
+            );
+
+
+            const w =
+                maxX-minX+10;
+
+            const h =
+                maxY-minY+10;
+
+
+            /* remove huge blue areas */
+
+            if(
+                w >
+                canvas.width*.30
+            ){
+                return;
+            }
+
+            if(
+                h >
+                canvas.height*.15
+            ){
+                return;
+            }
+
+
+            boxes.push({
+
+                x:minX-5,
+                y:minY-5,
+                w:w,
+                h:h
+
+            });
+
+        }
+    );
+
+
+    return boxes;
 
 }
 
 
+
 /* =========================
-   DRAW
+   MERGE NEAR BOXES
 ========================= */
 
-function drawResult(
-    img,
-    regions,
-    words
-){
+function mergeBoxes(boxes){
 
-    const canvas=
-        document.createElement("canvas");
-
-    canvas.width=
-        img.naturalWidth ||
-        img.width;
-
-    canvas.height=
-        img.naturalHeight ||
-        img.height;
-
-    const ctx=
-        canvas.getContext("2d");
-
-    ctx.drawImage(
-        img,
-        0,
-        0,
-        canvas.width,
-        canvas.height
-    );
-
-    ctx.strokeStyle="red";
-
-    ctx.lineWidth=
-        Math.max(
-            4,
-            canvas.width/350
+    let arr =
+        boxes.map(
+            b=>({...b})
         );
 
+    let again=true;
 
-    /*
-       For now we circle only
-       blue measurement areas.
+    while(again){
 
-       OCR numeric words are collected
-       for the next comparison stage.
-    */
+        again=false;
 
-    regions.forEach(function(r){
+        outer:
 
-        const pad=
-            Math.max(
-                7,
-                Math.min(
-                    18,
+        for(
+            let i=0;
+            i<arr.length;
+            i++
+        ){
+
+            for(
+                let j=i+1;
+                j<arr.length;
+                j++
+            ){
+
+                const a=arr[i];
+                const b=arr[j];
+
+                const ax2=
+                    a.x+a.w;
+
+                const ay2=
+                    a.y+a.h;
+
+                const bx2=
+                    b.x+b.w;
+
+                const by2=
+                    b.y+b.h;
+
+                const gapX=
+                    Math.max(
+                        0,
+                        Math.max(
+                            b.x-ax2,
+                            a.x-bx2
+                        )
+                    );
+
+                const gapY=
+                    Math.max(
+                        0,
+                        Math.max(
+                            b.y-ay2,
+                            a.y-by2
+                        )
+                    );
+
+
+                if(
+                    gapX<22 &&
+                    gapY<22
+                ){
+
+                    const minX=
+                        Math.min(
+                            a.x,b.x
+                        );
+
+                    const minY=
+                        Math.min(
+                            a.y,b.y
+                        );
+
+                    const maxX=
+                        Math.max(
+                            ax2,bx2
+                        );
+
+                    const maxY=
+                        Math.max(
+                            ay2,by2
+                        );
+
+
+                    arr[i]={
+
+                        x:minX,
+                        y:minY,
+                        w:maxX-minX,
+                        h:maxY-minY
+
+                    };
+
+
+                    arr.splice(j,1);
+
+                    again=true;
+
+                    break outer;
+
+                }
+
+            }
+
+        }
+
+    }
+
+    return arr;
+
+}
+
+
+
+/* =========================
+   NUMBER PARSER
+========================= */
+
+function getNumbers(text){
+
+    const clean =
+        String(text||"")
+        .replace(/,/g,".")
+        .replace(/[^\d.\-+]/g," ");
+
+    const matches =
+        clean.match(
+            /[-+]?\d       18,
                     Math.max(r.w,r.h)*.25
                 )
             );
