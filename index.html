@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>Inspection Report Scanner</title>
+<title>GTN Inspection Report Scanner</title>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
@@ -29,8 +29,15 @@ body{
 
 h1{
     text-align:center;
-    margin:5px 0 15px;
-    font-size:24px;
+    font-size:23px;
+    margin:5px 0 5px;
+}
+
+.subtitle{
+    text-align:center;
+    color:#666;
+    font-size:13px;
+    margin-bottom:15px;
 }
 
 .card{
@@ -46,18 +53,17 @@ input[type=file]{
     padding:12px;
     border:1px solid #ccc;
     border-radius:8px;
-    background:#fff;
+    background:white;
 }
 
 button{
     width:100%;
     padding:14px;
     margin-top:10px;
-    border:none;
+    border:0;
     border-radius:8px;
     font-size:16px;
     font-weight:bold;
-    cursor:pointer;
 }
 
 #scanBtn{
@@ -81,6 +87,7 @@ button:disabled{
     border-radius:8px;
     min-height:45px;
     font-size:14px;
+    line-height:1.5;
 }
 
 .progressBox{
@@ -95,34 +102,40 @@ button:disabled{
     width:0%;
     height:100%;
     background:#1976d2;
+    transition:width .2s;
 }
 
 .result{
     background:white;
     margin-top:15px;
-    padding:12px;
+    padding:14px;
     border-radius:10px;
     box-shadow:0 2px 7px rgba(0,0,0,.1);
 }
 
+.result h3{
+    margin-top:0;
+}
+
 .result img{
     max-width:100%;
-    border-radius:8px;
-    margin-top:10px;
-}
-
-.pass{
-    color:green;
-    font-weight:bold;
-}
-
-.fail{
-    color:red;
-    font-weight:bold;
 }
 
 .verify{
     color:#d99000;
+    font-weight:bold;
+    padding:8px;
+    background:#fff8e5;
+    border-radius:6px;
+}
+
+.success{
+    color:green;
+    font-weight:bold;
+}
+
+.error{
+    color:red;
     font-weight:bold;
 }
 
@@ -133,6 +146,8 @@ pre{
     padding:10px;
     border-radius:8px;
     font-size:12px;
+    max-height:400px;
+    overflow:auto;
 }
 
 .small{
@@ -146,21 +161,24 @@ pre{
 
 <div class="container">
 
-<h1>Inspection Report Scanner</h1>
+<h1>GTN Inspection Report Scanner</h1>
+
+<div class="subtitle">
+Dimension Report / Inspection Report
+</div>
 
 <div class="card">
 
 <input
     type="file"
     id="fileInput"
-    accept=".jpg,.jpeg,.png,.pdf"
+    accept="image/*,.pdf"
     multiple
 >
 
 <button
     id="scanBtn"
     type="button"
-    onclick="startScan()"
 >
 SCAN REPORTS
 </button>
@@ -168,13 +186,12 @@ SCAN REPORTS
 <button
     id="clearBtn"
     type="button"
-    onclick="clearAll()"
 >
 CLEAR
 </button>
 
 <div id="status">
-Select inspection report files.
+Scanner starting...
 </div>
 
 <div class="progressBox">
@@ -187,402 +204,20 @@ Select inspection report files.
 
 </div>
 
+
 <script>
 
-(function(){
-
 "use strict";
+
+
+// ==================================================
+// VARIABLES
+// ==================================================
 
 var fileInput = document.getElementById("fileInput");
 var scanBtn = document.getElementById("scanBtn");
 var clearBtn = document.getElementById("clearBtn");
-var statusBox = document.getElementById("status");
-var progressBar = document.getElementById("progress");
-var resultsBox = document.getElementById("results");
-
-var files = [];
-
-
-// PDF worker
-if(window.pdfjsLib){
-
-    pdfjsLib.GlobalWorkerOptions.workerSrc =
-        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-}
-
-
-// --------------------------------------------------
-// STATUS
-// --------------------------------------------------
-
-function setStatus(text){
-
-    statusBox.innerText = text;
-
-}
-
-
-// --------------------------------------------------
-// PROGRESS
-// --------------------------------------------------
-
-function setProgress(value){
-
-    value = Math.max(0, Math.min(100, value));
-
-    progressBar.style.width = value + "%";
-
-}
-
-
-// --------------------------------------------------
-// FILE SELECT
-// --------------------------------------------------
-
-fileInput.addEventListener("change", function(){
-
-    files = Array.from(fileInput.files || []);
-
-    if(files.length === 0){
-
-        setStatus("No file selected.");
-
-        return;
-    }
-
-    setStatus(files.length + " file(s) selected. Ready to scan.");
-
-});
-
-
-// --------------------------------------------------
-// IMAGE LOAD
-// --------------------------------------------------
-
-function loadImage(file){
-
-    return new Promise(function(resolve,reject){
-
-        var url = URL.createObjectURL(file);
-
-        var img = new Image();
-
-        img.onload = function(){
-
-            URL.revokeObjectURL(url);
-
-            resolve(img);
-
-        };
-
-        img.onerror = function(){
-
-            URL.revokeObjectURL(url);
-
-            reject(new Error("Image could not be loaded."));
-
-        };
-
-        img.src = url;
-
-    });
-
-}
-
-
-// --------------------------------------------------
-// IMAGE TO CANVAS
-// --------------------------------------------------
-
-async function imageToCanvas(file){
-
-    var img = await loadImage(file);
-
-    var maxWidth = 2200;
-
-    var scale = 1;
-
-    if(img.width > maxWidth){
-
-        scale = maxWidth / img.width;
-
-    }
-
-    var canvas = document.createElement("canvas");
-
-    canvas.width = Math.round(img.width * scale);
-
-    canvas.height = Math.round(img.height * scale);
-
-    var ctx = canvas.getContext("2d");
-
-    ctx.drawImage(
-        img,
-        0,
-        0,
-        canvas.width,
-        canvas.height
-    );
-
-    return canvas;
-
-}
-
-
-// --------------------------------------------------
-// PDF TO CANVAS
-// --------------------------------------------------
-
-async function pdfToCanvases(file){
-
-    if(!window.pdfjsLib){
-
-        throw new Error("PDF engine not loaded.");
-
-    }
-
-    var buffer = await file.arrayBuffer();
-
-    var pdf = await pdfjsLib
-        .getDocument({data:buffer})
-        .promise;
-
-    var canvases = [];
-
-    for(var p=1; p<=pdf.numPages; p++){
-
-        setStatus(
-            "Reading PDF page " +
-            p +
-            " / " +
-            pdf.numPages
-        );
-
-        var page = await pdf.getPage(p);
-
-        var viewport = page.getViewport({
-            scale:1.5
-        });
-
-        var canvas = document.createElement("canvas");
-
-        canvas.width = viewport.width;
-        canvas.height = viewport.height;
-
-        var ctx = canvas.getContext("2d");
-
-        await page.render({
-            canvasContext:ctx,
-            viewport:viewport
-        }).promise;
-
-        canvases.push(canvas);
-
-    }
-
-    return canvases;
-
-}
-
-
-// --------------------------------------------------
-// OCR
-// --------------------------------------------------
-
-async function runOCR(canvas){
-
-    setStatus("OCR scanning...");
-
-    var result = await Tesseract.recognize(
-        canvas,
-        "eng",
-        {
-            logger:function(info){
-
-                if(info.status){
-
-                    var percent =
-                        Math.round(
-                            (info.progress || 0) * 100
-                        );
-
-                    setStatus(
-                        "OCR: " +
-                        info.status +
-                        " " +
-                        percent +
-                        "%"
-                    );
-
-                }
-
-            }
-        }
-    );
-
-    return result;
-
-}
-
-
-// --------------------------------------------------
-// BLUE PIXEL DETECTION
-// --------------------------------------------------
-
-function isBluePixel(r,g,b){
-
-    return (
-        b > 90 &&
-        b > r * 1.15 &&
-        b > g * 1.05 &&
-        (b-r) > 20
-    );
-
-}
-
-
-// --------------------------------------------------
-// CREATE BLUE MASK
-// --------------------------------------------------
-
-function createBlueMask(sourceCanvas){
-
-    var canvas = document.createElement("canvas");
-
-    canvas.width = sourceCanvas.width;
-    canvas.height = sourceCanvas.height;
-
-    var sourceCtx =
-        sourceCanvas.getContext("2d");
-
-    var outputCtx =
-        canvas.getContext("2d");
-
-    var imageData =
-        sourceCtx.getImageData(
-            0,
-            0,
-            sourceCanvas.width,
-            sourceCanvas.height
-        );
-
-    var data = imageData.data;
-
-    for(var i=0; i<data.length; i+=4){
-
-        var r = data[i];
-        var g = data[i+1];
-        var b = data[i+2];
-
-        if(isBluePixel(r,g,b)){
-
-            data[i] = 0;
-            data[i+1] = 0;
-            data[i+2] = 0;
-            data[i+3] = 255;
-
-        }else{
-
-            data[i] = 255;
-            data[i+1] = 255;
-            data[i+2] = 255;
-            data[i+3] = 255;
-
-        }
-
-    }
-
-    outputCtx.putImageData(imageData,0,0);
-
-    return canvas;
-
-}
-
-
-// --------------------------------------------------
-// NUMBERS
-// --------------------------------------------------
-
-function getNumbers(text){
-
-    if(!text) return [];
-
-    var matches =
-        text.match(
-            /[-+]?\d+(?:\.\d+)?/g
-        );
-
-    return matches || [];
-
-}
-
-
-// --------------------------------------------------
-// CHECK BLUE VALUES
-// --------------------------------------------------
-
-function analyzeBlueText(text){
-
-    var numbers = getNumbers(text);
-
-    if(numbers.length === 0){
-
-        return {
-            status:"VERIFY",
-            message:"Blue value detected but number is unclear."
-        };
-
-    }
-
-    return {
-        status:"VERIFY",
-        message:
-            "Blue measured value: " +
-            numbers.join(", ") +
-            " — verify against printed limit."
-    };
-
-}
-
-
-// --------------------------------------------------
-// DISPLAY RESULT
-// --------------------------------------------------
-
-function showResult(fileName,pageNumber,ocrText,blueText){
-
-    var div =
-        document.createElement("div");
-
-    div.className = "result";
-
-    var title =
-        document.createElement("h3");
-
-    title.innerText =
-        fileName +
-        (pageNumber ? " - Page " + pageNumber : "");
-
-    div.appendChild(title);
-
-
-    var blueResult =
-        analyzeBlueText(blueText);
-
-    var status =
-        document.createElement("div");
-
-    status.className = "verify";
-
-    status.innerText =
-        blueResult.status +
-        " : " +
-        blueResult.message;
-
-    div.appendChild(status);
-
-
-    var heading =
+var statusBox = document.getElementById("ng =
         document.createElement("p");
 
     heading.innerHTML =
