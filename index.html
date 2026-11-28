@@ -10,7 +10,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 
 <style>
-
 *{
     box-sizing:border-box;
 }
@@ -23,7 +22,7 @@ body{
 }
 
 .container{
-    max-width:950px;
+    max-width:1000px;
     margin:auto;
 }
 
@@ -33,10 +32,10 @@ h2{
 }
 
 .card{
-    background:#fff;
+    background:white;
     padding:15px;
     border-radius:12px;
-    box-shadow:0 2px 8px rgba(0,0,0,.1);
+    box-shadow:0 2px 8px rgba(0,0,0,.12);
 }
 
 input[type=file]{
@@ -58,12 +57,12 @@ button{
 
 #scanBtn{
     background:#1769aa;
-    color:#fff;
+    color:white;
 }
 
 #clearBtn{
     background:#777;
-    color:#fff;
+    color:white;
 }
 
 button:disabled{
@@ -74,6 +73,7 @@ button:disabled{
     text-align:center;
     margin-top:12px;
     font-weight:bold;
+    white-space:pre-line;
 }
 
 .progress{
@@ -84,17 +84,24 @@ button:disabled{
     overflow:hidden;
 }
 
-.progressBar{
+#progressBar{
     height:100%;
     width:0%;
     background:#1769aa;
 }
 
+.info{
+    margin-top:8px;
+    color:#666;
+    font-size:13px;
+    line-height:1.4;
+}
+
 .result{
     margin-top:15px;
-    background:#fff;
-    border-radius:12px;
+    background:white;
     padding:12px;
+    border-radius:12px;
     box-shadow:0 2px 8px rgba(0,0,0,.12);
 }
 
@@ -113,19 +120,19 @@ button:disabled{
 
 .noProblem{
     margin-top:15px;
-    background:#fff;
+    background:white;
     padding:20px;
     text-align:center;
     border-radius:12px;
 }
 
-.info{
-    margin-top:8px;
-    color:#666;
-    font-size:13px;
-    line-height:1.4;
+.errorBox{
+    margin-top:15px;
+    background:#fff3f3;
+    color:#b00000;
+    padding:15px;
+    border-radius:10px;
 }
-
 </style>
 </head>
 
@@ -157,11 +164,11 @@ Select inspection report
 </div>
 
 <div class="progress">
-<div class="progressBar" id="progressBar"></div>
+    <div id="progressBar"></div>
 </div>
 
 <div class="info">
-Only pages containing a clearly detected tolerance/limit violation will be shown.
+Only pages containing a clearly detected measurement outside its detected limit will be shown.
 </div>
 
 </div>
@@ -169,7 +176,6 @@ Only pages containing a clearly detected tolerance/limit violation will be shown
 <div id="results"></div>
 
 </div>
-
 
 <script>
 
@@ -200,13 +206,27 @@ const results =
    STATUS
 ========================================================= */
 
-function status(text,percent=null){
+function setStatus(text){
 
-    statusBox.innerText=text;
+    statusBox.innerText = text;
 
-    if(percent!==null){
-        progressBar.style.width=percent+"%";
-    }
+}
+
+
+/* =========================================================
+   PROGRESS
+========================================================= */
+
+function setProgress(value){
+
+    value =
+        Math.max(
+            0,
+            Math.min(100,value)
+        );
+
+    progressBar.style.width =
+        value + "%";
 
 }
 
@@ -215,63 +235,79 @@ function status(text,percent=null){
    CLEAR
 ========================================================= */
 
-clearBtn.onclick=function(){
+clearBtn.onclick = function(){
 
-    fileInput.value="";
-    results.innerHTML="";
-    progressBar.style.width="0%";
+    fileInput.value = "";
 
-    status("Select inspection report");
+    results.innerHTML = "";
+
+    setProgress(0);
+
+    setStatus(
+        "Select inspection report"
+    );
 
 };
 
 
 /* =========================================================
-   IMAGE FILE
+   IMAGE TO CANVAS
 ========================================================= */
 
 async function imageToCanvas(file){
 
-    const url=
+    const url =
         URL.createObjectURL(file);
 
-    const img=
+    const img =
         new Image();
 
-    await new Promise((resolve,reject)=>{
+    await new Promise(
+        (resolve,reject)=>{
 
-        img.onload=resolve;
-        img.onerror=reject;
+            img.onload = resolve;
+            img.onerror = reject;
 
-        img.src=url;
+            img.src = url;
 
-    });
+        }
+    );
 
-    let width=img.naturalWidth;
-    let height=img.naturalHeight;
+    let width =
+        img.naturalWidth;
+
+    let height =
+        img.naturalHeight;
 
     /*
-       Keep enough resolution for handwriting.
+       Keep good resolution for handwriting.
     */
 
-    const MAX=2800;
+    const MAX_WIDTH = 3000;
 
-    if(width>MAX){
+    if(width > MAX_WIDTH){
 
-        const ratio=MAX/width;
+        const ratio =
+            MAX_WIDTH / width;
 
-        width=MAX;
-        height=Math.round(height*ratio);
+        width =
+            Math.round(width * ratio);
+
+        height =
+            Math.round(height * ratio);
 
     }
 
-    const canvas=
+    const canvas =
         document.createElement("canvas");
 
-    canvas.width=width;
-    canvas.height=height;
+    canvas.width =
+        width;
 
-    const ctx=
+    canvas.height =
+        height;
+
+    const ctx =
         canvas.getContext("2d");
 
     ctx.drawImage(
@@ -290,48 +326,52 @@ async function imageToCanvas(file){
 
 
 /* =========================================================
-   PDF
+   PDF TO CANVAS PAGES
 ========================================================= */
 
 async function pdfToPages(file){
 
-    const buffer=
+    const buffer =
         await file.arrayBuffer();
 
-    const pdf=
+    const pdf =
         await pdfjsLib.getDocument({
             data:buffer
         }).promise;
 
-    const pages=[];
+    const pages = [];
 
-    for(let p=1;p<=pdf.numPages;p++){
+    for(
+        let pageNo=1;
+        pageNo<=pdf.numPages;
+        pageNo++
+    ){
 
-        status(
-            "Reading PDF page "+
-            p+
-            " / "+
+        setStatus(
+            "Reading PDF page " +
+            pageNo +
+            " / " +
             pdf.numPages
         );
 
-        const page=
-            await pdf.getPage(p);
+        const page =
+            await pdf.getPage(pageNo);
 
-        const viewport=
+        const viewport =
             page.getViewport({
                 scale:2.2
             });
 
-        const canvas=
+        const canvas =
             document.createElement("canvas");
 
-        canvas.width=
+        canvas.width =
             Math.ceil(viewport.width);
 
-        canvas.height=
+        canvas.height =
             Math.ceil(viewport.height);
 
-        const ctx=
+        const ctx =
             canvas.getContext("2d");
 
         await page.render({
@@ -349,124 +389,66 @@ async function pdfToPages(file){
 
 
 /* =========================================================
-   IMAGE ENHANCEMENT
-========================================================= */
-
-function enhanceImage(source){
-
-    const canvas=
-        document.createElement("canvas");
-
-    canvas.width=source.width;
-    canvas.height=source.height;
-
-    const ctx=
-        canvas.getContext("2d");
-
-    ctx.drawImage(source,0,0);
-
-    const image=
-        ctx.getImageData(
-            0,
-            0,
-            canvas.width,
-            canvas.height
-        );
-
-    const d=image.data;
-
-    for(let i=0;i<d.length;i+=4){
-
-        let r=d[i];
-        let g=d[i+1];
-        let b=d[i+2];
-
-        /*
-           grayscale
-        */
-
-        let gray=
-            0.299*r+
-            0.587*g+
-            0.114*b;
-
-        /*
-           Increase contrast
-        */
-
-        gray=
-            (gray-128)*1.45+128;
-
-        gray=
-            Math.max(
-                0,
-                Math.min(255,gray)
-            );
-
-        d[i]=gray;
-        d[i+1]=gray;
-        d[i+2]=gray;
-
-    }
-
-    ctx.putImageData(image,0,0);
-
-    return canvas;
-
-}
-
-
-/* =========================================================
    BLUE MASK
 ========================================================= */
 
-function blueMask(source){
+function createBlueMask(source){
 
-    const canvas=
+    const canvas =
         document.createElement("canvas");
 
-    canvas.width=source.width;
-    canvas.height=source.height;
+    canvas.width =
+        source.width;
 
-    const ctx=
-        canvas.getContext("2d");
+    canvas.height =
+        source.height;
 
-    const image=
-        source
+    const sourceCtx =
+        source.getContext("2d");
+
+    const image =
+        sourceCtx.getImageData(
+            0,
+            0,
+            source.width,
+            source.height
+        );
+
+    const output =
+        canvas
         .getContext("2d")
-        .getImageData(
-            0,
-            0,
+        .createImageData(
             source.width,
             source.height
         );
 
-    const out=
-        ctx.createImageData(
-            source.width,
-            source.height
-        );
+    const d =
+        image.data;
 
-    const d=image.data;
-    const o=out.data;
+    const o =
+        output.data;
 
-    for(let i=0;i<d.length;i+=4){
+    for(
+        let i=0;
+        i<d.length;
+        i+=4
+    ){
 
         const r=d[i];
         const g=d[i+1];
         const b=d[i+2];
 
         /*
-           Strong blue ink
+           Blue ink detection.
         */
 
-        const isBlue=
-            b>75 &&
-            b>r*1.18 &&
-            b>g*1.04 &&
-            (b-r)>18;
+        const blue =
+            b > 70 &&
+            b > r * 1.15 &&
+            b > g * 1.02 &&
+            (b-r) > 15;
 
-        if(isBlue){
+        if(blue){
 
             o[i]=0;
             o[i+1]=0;
@@ -484,7 +466,13 @@ function blueMask(source){
 
     }
 
-    ctx.putImageData(out,0,0);
+    canvas
+        .getContext("2d")
+        .putImageData(
+            output,
+            0,
+            0
+        );
 
     return canvas;
 
@@ -492,22 +480,22 @@ function blueMask(source){
 
 
 /* =========================================================
-   NUMBER
+   NUMBER FROM OCR WORD
 ========================================================= */
 
-function numberFromWord(word){
+function getNumber(word){
 
     if(!word || !word.text){
         return null;
     }
 
-    let text=
-        word.text
+    let text =
+        String(word.text)
         .replace(/,/g,".")
         .replace(/[Oo]/g,"0")
         .replace(/[Il]/g,"1");
 
-    const match=
+    const match =
         text.match(
             /[-+]?\d+(?:\.\d+)?/
         );
@@ -516,12 +504,14 @@ function numberFromWord(word){
         return null;
     }
 
-    const n=
+    const n =
         parseFloat(match[0]);
 
-    return Number.isFinite(n)
-        ? n
-        : null;
+    if(!Number.isFinite(n)){
+        return null;
+    }
+
+    return n;
 
 }
 
@@ -530,116 +520,134 @@ function numberFromWord(word){
    WORD CENTER
 ========================================================= */
 
-function center(word){
+function wordCenter(word){
 
     return {
-        x:(word.bbox.x0+word.bbox.x1)/2,
-        y:(word.bbox.y0+word.bbox.y1)/2
+        x:
+            (word.bbox.x0 +
+             word.bbox.x1) / 2,
+
+        y:
+            (word.bbox.y0 +
+             word.bbox.y1) / 2
     };
 
 }
 
 
 /* =========================================================
-   NUMERIC OCR WORDS
+   NUMERIC WORD
 ========================================================= */
 
-function numericWords(words){
+function isNumericWord(word){
 
-    return words.filter(w=>{
+    if(!word || !word.text){
+        return false;
+    }
 
-        if(!w.text){
-            return false;
-        }
+    if(!/\d/.test(word.text)){
+        return false;
+    }
 
-        if(!/\d/.test(w.text)){
-            return false;
-        }
+    const n =
+        getNumber(word);
 
-        const n=
-            numberFromWord(w);
+    if(n === null){
+        return false;
+    }
 
-        if(n===null){
-            return false;
-        }
+    if(
+        word.confidence !== undefined &&
+        word.confidence < 35
+    ){
+        return false;
+    }
 
-        if(
-            w.confidence!==undefined &&
-            w.confidence<35
-        ){
-            return false;
-        }
-
-        return true;
-
-    });
+    return true;
 
 }
 
 
 /* =========================================================
-   BUILD ROWS
+   BUILD OCR ROWS
 ========================================================= */
 
-function buildRows(words){
+function makeRows(words){
 
-    const rows=[];
+    const rows = [];
 
-    const sorted=
+    const sorted =
         [...words]
-        .filter(w=>w.text && w.text.trim())
-        .sort((a,b)=>
-            center(a).y-center(b).y
+        .filter(
+            w =>
+                w.text &&
+                w.text.trim()
+        )
+        .sort(
+            (a,b)=>
+                wordCenter(a).y -
+                wordCenter(b).y
         );
 
     for(const word of sorted){
 
-        const c=center(word);
+        const c =
+            wordCenter(word);
 
-        const h=
-            word.bbox.y1-
+        const height =
+            word.bbox.y1 -
             word.bbox.y0;
 
-        let found=null;
+        let row = null;
 
-        for(const row of rows){
+        for(const r of rows){
 
             if(
-                Math.abs(c.y-row.y)
-                <
-                Math.max(15,h*0.65)
+                Math.abs(c.y-r.cy) <
+                Math.max(
+                    18,
+                    height*0.7
+                )
             ){
 
-                found=row;
+                row = r;
                 break;
 
             }
 
         }
 
-        if(!found){
+        if(!row){
 
-            found={
-                y:c.y,
+            row = {
+                cy:c.y,
                 words:[]
             };
 
-            rows.push(found);
+            rows.push(row);
 
         }
 
-        found.words.push(word);
+        row.words.push(word);
 
     }
 
-    rows.forEach(row=>{
+    rows.forEach(
+        row => {
 
-        row.words.sort(
-            (a,b)=>
-                a.bbox.x0-b.bbox.x0
-        );
+            row.words.sort(
+                (a,b)=>
+                    a.bbox.x0 -
+                    b.bbox.x0
+            );
 
-    });
+            row.text =
+                row.words
+                .map(w=>w.text)
+                .join(" ");
+
+        }
+    );
 
     return rows;
 
@@ -647,393 +655,93 @@ function buildRows(words){
 
 
 /* =========================================================
-   FIND TOLERANCE
+   FIND TOLERANCE IN ROW
 ========================================================= */
 
-function toleranceFromRow(row){
+function findToleranceInfo(row){
 
-    const words=row.words;
+    const words =
+        row.words;
 
-    /*
-       First detect ± / +/- text
-    */
+    const numeric = [];
 
     for(let i=0;i<words.length;i++){
 
-        const txt=
-            words[i].text
-            .replace(/\s/g,"")
-            .toLowerCase();
+        const word =
+            words[i];
 
-        if(
-            txt.includes("±") ||
-            txt.includes("+/-") ||
-            txt.includes("+-")
-        ){
+        const n =
+            getNumber(word);
 
-            let before=null;
-            let after=null;
-
-            for(let j=i-1;j>=0;j--){
-
-                const n=
-                    numberFromWord(words[j]);
-
-                if(n!==null){
-
-                    before={
-                        value:n,
-                        word:words[j]
-                    };
-
-                    break;
-
-                }
-
-            }
-
-            for(let j=i+1;j<words.length;j++){
-
-                const n=
-                    numberFromWord(words[j]);
-
-                if(n!==null){
-
-                    after={
-                        value:n,
-                        word:words[j]
-                    };
-
-                    break;
-
-                }
-
-            }
-
-            if(before && after){
-
-                return {
-                    type:"plusminus",
-                    nominal:before.value,
-                    tolerance:Math.abs(after.value),
-                    reference:before.word
-                };
-
-            }
-
-        }
-
-    }
-
-
-    /*
-       Look for two close numeric limits.
-    */
-
-    const nums=
-        numericWords(words);
-
-    for(let i=0;i<nums.length-1;i++){
-
-        const a=nums[i];
-        const b=nums[i+1];
-
-        const gap=
-            b.bbox.x0-a.bbox.x1;
-
-        if(gap<250){
-
-            const min=
-                Math.min(
-                    numberFromWord(a),
-                    numberFromWord(b)
-                );
-
-            const max=
-                Math.max(
-                    numberFromWord(a),
-                    numberFromWord(b)
-                );
-
-            /*
-               Difference should look like a tolerance.
-            */
-
-            if(
-                max>min &&
-                max-min<
-                Math.max(
-                    20,
-                    Math.abs(min)*0.5
-                )
-            ){
-
-                return {
-                    type:"range",
-                    min:min,
-                    max:max,
-                    reference:a
-                };
-
-            }
-
-        }
-
-    }
-
-    return null;
-
-}
-
-
-/* =========================================================
-   CHECK ONE BLUE VALUE
-========================================================= */
-
-function checkBlueValue(
-    blueWord,
-    rows
-){
-
-    const bc=center(blueWord);
-
-    let best=null;
-    let bestDistance=Infinity;
-
-    for(const row of rows){
-
-        const vertical=
-            Math.abs(
-                row.y-bc.y
-            );
-
-        /*
-           Same row only.
-        */
-
-        if(vertical>70){
-            continue;
-        }
-
-        const tol=
-            toleranceFromRow(row);
-
-        if(!tol){
-            continue;
-        }
-
-        let nearestX=Infinity;
-
-        const ref=
-            tol.reference;
-
-        if(ref){
-
-            const rc=center(ref);
-
-            nearestX=
-                Math.abs(
-                    rc.x-bc.x
-                );
-
-        }
-
-        /*
-           Don't match a blue value
-           to something far away.
-        */
-
-        if(nearestX>700){
-            continue;
-        }
-
-        const score=
-            vertical*5+
-            nearestX;
-
-        if(score<bestDistance){
-
-            bestDistance=score;
-
-            best=tol;
-
-        }
-
-    }
-
-    if(!best){
-        return null;
-    }
-
-    const measured=
-        numberFromWord(blueWord);
-
-    if(measured===null){
-        return null;
-    }
-
-
-    /*
-       NOMINAL ± TOLERANCE
-    */
-
-    if(best.type==="plusminus"){
-
-        const difference=
-            Math.abs(
-                measured-best.nominal
-            );
-
-        if(
-            difference>
-            best.tolerance+0.00001
-        ){
-
-            return {
-                wrong:true,
-                measured:measured,
-                expected:
-                    best.nominal+
-                    " ± "+
-                    best.tolerance
-            };
-
-        }
-
-    }
-
-
-    /*
-       MIN / MAX
-    */
-
-    if(best.type==="range"){
-
-        if(
-            measured<best.min ||
-            measured>best.max
-        ){
-
-            return {
-                wrong:true,
-                measured:measured,
-                expected:
-                    best.min+
-                    " - "+
-                    best.max
-            };
-
-        }
-
-    }
-
-    return {
-        wrongif(n !== null){
+        if(n !== null){
 
             numeric.push({
                 index:i,
                 value:n,
-                word:words[i]
+                word:word
             });
 
         }
 
     }
 
+    if(numeric.length < 2){
+        return null;
+    }
+
+
     /*
-       Pattern 1:
-
-       nominal +/- tolerance
-
-       Example:
+       PATTERN:
        10.00 +/- 0.05
        10.00 ± 0.05
     */
 
     for(let i=0;i<numeric.length;i++){
 
-        const first = numeric[i];
+        for(
+            let j=i+1;
+            j<numeric.length;
+            j++
+        ){
 
-        for(let j=i+1;j<numeric.length;j++){
+            const a =
+                numeric[i];
 
-            const second = numeric[j];
+            const b =
+                numeric[j];
 
-            const between = words
+            const between =
+                words
                 .slice(
-                    first.index+1,
-                    second.index
+                    a.index+1,
+                    b.index
                 )
                 .map(w=>w.text)
-                .join(" ")
+                .join("")
                 .toLowerCase();
 
             if(
                 between.includes("±") ||
                 between.includes("+/-") ||
-                between.includes("+/") ||
-                between.includes("+-")
+                between.includes("+-") ||
+                between.includes("+/")
             ){
 
-                return {
-                    type:"tolerance",
-                    nominal:first.value,
-                    tolerance:Math.abs(second.value),
-                    firstWord:first.word,
-                    secondWord:second.word
-                };
+                const tolerance =
+                    Math.abs(b.value);
 
-            }
-
-        }
-
-    }
-
-
-    /*
-       Pattern 2:
-
-       Two limit values
-
-       Example:
-       9.95 10.05
-
-       This is treated as:
-       minimum = 9.95
-       maximum = 10.05
-    */
-
-    if(numeric.length >= 2){
-
-        for(let i=0;i<numeric.length-1;i++){
-
-            const a = numeric[i];
-            const b = numeric[i+1];
-
-            const distance =
-                Math.abs(
-                    b.word.bbox.x0 -
-                    a.word.bbox.x1
-                );
-
-            if(distance < 300){
-
-                const min =
-                    Math.min(a.value,b.value);
-
-                const max =
-                    Math.max(a.value,b.value);
-
-                /*
-                   Avoid treating unrelated table numbers
-                   as tolerance limits.
-                */
-
-                if(max-min < Math.max(100,Math.abs(min)*2)){
+                if(
+                    tolerance <=
+                    Math.max(
+                        100,
+                        Math.abs(a.value)*2
+                    )
+                ){
 
                     return {
-                        type:"limits",
-                        min:min,
-                        max:max,
+                        type:"tolerance",
+                        nominal:a.value,
+                        tolerance:tolerance,
                         firstWord:a.word,
                         secondWord:b.word
                     };
@@ -1046,27 +754,103 @@ function checkBlueValue(
 
     }
 
+
+    /*
+       PATTERN:
+       9.95 10.05
+    */
+
+    for(
+        let i=0;
+        i<numeric.length-1;
+        i++
+    ){
+
+        const a =
+            numeric[i];
+
+        const b =
+            numeric[i+1];
+
+        const gap =
+            b.word.bbox.x0 -
+            a.word.bbox.x1;
+
+        if(gap < 300){
+
+            const min =
+                Math.min(
+                    a.value,
+                    b.value
+                );
+
+            const max =
+                Math.max(
+                    a.value,
+                    b.value
+                );
+
+            const difference =
+                max-min;
+
+            /*
+               Strict enough to avoid
+               unrelated table numbers.
+            */
+
+            if(
+                difference > 0 &&
+                difference <
+                Math.max(
+                    20,
+                    Math.abs(min)*0.5
+                )
+            ){
+
+                return {
+                    type:"limits",
+                    min:min,
+                    max:max,
+                    firstWord:a.word,
+                    secondWord:b.word
+                };
+
+            }
+
+        }
+
+    }
+
     return null;
+
 }
 
 
 /* =========================================================
-   CHECK BLUE VALUE AGAINST ROW
+   CHECK BLUE WORD
 ========================================================= */
 
-function checkBlueValue(blueWord, rows){
+function checkBlueWord(
+    blueWord,
+    rows
+){
 
-    const center = wordCenter(blueWord);
+    const bc =
+        wordCenter(blueWord);
 
     let best = null;
-    let bestScore = Infinity;
+
+    let bestScore =
+        Infinity;
 
     for(const row of rows){
 
         const vertical =
-            Math.abs(row.cy-center.y);
+            Math.abs(
+                row.cy-bc.y
+            );
 
-        if(vertical > 80){
+        if(vertical > 75){
             continue;
         }
 
@@ -1077,31 +861,36 @@ function checkBlueValue(blueWord, rows){
             continue;
         }
 
-        /*
-           Blue value should be close horizontally
-           to the row's dimension information.
-        */
-
-        let horizontal = 999999;
-
         const referenceWords = [];
 
         if(info.firstWord){
-            referenceWords.push(info.firstWord);
+            referenceWords.push(
+                info.firstWord
+            );
         }
 
         if(info.secondWord){
-            referenceWords.push(info.secondWord);
+            referenceWords.push(
+                info.secondWord
+            );
         }
 
-        for(const w of referenceWords){
+        let horizontal =
+            Infinity;
 
-            const wc = wordCenter(w);
+        for(
+            const ref of referenceWords
+        ){
+
+            const rc =
+                wordCenter(ref);
 
             horizontal =
                 Math.min(
                     horizontal,
-                    Math.abs(wc.x-center.x)
+                    Math.abs(
+                        rc.x-bc.x
+                    )
                 );
 
         }
@@ -1111,7 +900,7 @@ function checkBlueValue(blueWord, rows){
         }
 
         const score =
-            vertical * 5 +
+            vertical*5 +
             horizontal;
 
         if(score < bestScore){
@@ -1135,11 +924,20 @@ function checkBlueValue(blueWord, rows){
         return null;
     }
 
-    if(best.type === "tolerance"){
+
+    /*
+       NOMINAL ± TOLERANCE
+    */
+
+    if(
+        best.type ===
+        "tolerance"
+    ){
 
         const difference =
             Math.abs(
-                measured-best.nominal
+                measured -
+                best.nominal
             );
 
         if(
@@ -1161,7 +959,14 @@ function checkBlueValue(blueWord, rows){
     }
 
 
-    if(best.type === "limits"){
+    /*
+       MIN / MAX
+    */
+
+    if(
+        best.type ===
+        "limits"
+    ){
 
         if(
             measured < best.min ||
@@ -1173,7 +978,7 @@ function checkBlueValue(blueWord, rows){
                 measured:measured,
                 expected:
                     best.min +
-                    " to " +
+                    " - " +
                     best.max
             };
 
@@ -1189,42 +994,60 @@ function checkBlueValue(blueWord, rows){
 
 
 /* =========================================================
-   DRAW RED CIRCLE
+   RED CIRCLE
 ========================================================= */
 
-function drawRedCircle(canvas, word){
+function drawRedCircle(
+    canvas,
+    word
+){
+
+    if(!word || !word.bbox){
+        return;
+    }
 
     const ctx =
         canvas.getContext("2d");
 
-    const x0 = word.bbox.x0;
-    const y0 = word.bbox.y0;
-    const x1 = word.bbox.x1;
-    const y1 = word.bbox.y1;
+    const x0 =
+        word.bbox.x0;
 
-    const cx = (x0+x1)/2;
-    const cy = (y0+y1)/2;
+    const y0 =
+        word.bbox.y0;
 
-    const width =
-        Math.max(35,(x1-x0));
+    const x1 =
+        word.bbox.x1;
 
-    const height =
-        Math.max(30,(y1-y0));
+    const y1 =
+        word.bbox.y1;
+
+    const cx =
+        (x0+x1)/2;
+
+    const cy =
+        (y0+y1)/2;
 
     const rx =
-        width/2 + 18;
+        Math.max(
+            28,
+            (x1-x0)/2 + 20
+        );
 
     const ry =
-        height/2 + 15;
+        Math.max(
+            22,
+            (y1-y0)/2 + 15
+        );
 
     ctx.save();
 
-    ctx.strokeStyle = "red";
+    ctx.strokeStyle =
+        "red";
 
     ctx.lineWidth =
         Math.max(
             5,
-            Math.round(canvas.width/600)
+            canvas.width/700
         );
 
     ctx.beginPath();
@@ -1259,12 +1082,13 @@ async function inspectPage(
     setStatus(
         "Reading " +
         fileName +
-        " - page " +
+        " - Page " +
         pageNumber
     );
 
+
     /*
-       FULL PAGE OCR
+       PRINTED TEXT OCR
     */
 
     const fullOCR =
@@ -1273,43 +1097,47 @@ async function inspectPage(
             "eng",
             {
                 logger:m=>{
+
                     if(
-                        m.status === "recognizing text" &&
-                        typeof m.progress === "number"
+                        m.status ===
+                        "recognizing text"
                     ){
+
                         const p =
                             Math.round(
-                                m.progress*100
+                                (m.progress || 0)*100
                             );
 
                         setStatus(
-                            "OCR: " +
+                            "Reading " +
                             fileName +
-                            " - page " +
+                            " - Page " +
                             pageNumber +
-                            " (" +
+                            "\nOCR " +
                             p +
-                            "%)"
+                            "%"
                         );
+
                     }
+
                 }
             }
         );
 
 
-    const words =
+    const printedWords =
         fullOCR.data.words || [];
 
 
     /*
-       CREATE BLUE MASK
+       BLUE MASK
     */
 
     setStatus(
         "Finding blue handwritten values..."
     );
 
-    const blueMask =
+    const mask =
         createBlueMask(canvas);
 
 
@@ -1319,7 +1147,7 @@ async function inspectPage(
 
     const blueOCR =
         await Tesseract.recognize(
-            blueMask,
+            mask,
             "eng",
             {
                 tessedit_pageseg_mode:11
@@ -1331,43 +1159,32 @@ async function inspectPage(
         blueOCR.data.words || [];
 
 
-    /*
-       ONLY NUMERIC BLUE WORDS
-    */
-
     const blueNumbers =
-        blueWords.filter(word=>{
+        blueWords.filter(
+            word=>{
 
-            if(!word.text){
-                return false;
+                if(
+                    !isNumericWord(word)
+                ){
+                    return false;
+                }
+
+                if(
+                    word.confidence !== undefined &&
+                    word.confidence < 25
+                ){
+                    return false;
+                }
+
+                return true;
+
             }
-
-            if(
-                !/\d/.test(word.text)
-            ){
-                return false;
-            }
-
-            const n =
-                getNumber(word);
-
-            if(n === null){
-                return false;
-            }
-
-            if(
-                word.confidence !== undefined &&
-                word.confidence < 20
-            ){
-                return false;
-            }
-
-            return true;
-
-        });
+        );
 
 
-    if(blueNumbers.length === 0){
+    if(
+        blueNumbers.length === 0
+    ){
 
         return {
             problem:false
@@ -1377,24 +1194,28 @@ async function inspectPage(
 
 
     /*
-       GROUP PRINTED OCR WORDS INTO ROWS
+       PRINTED ROWS
     */
 
     const rows =
-        makeRows(words);
+        makeRows(
+            printedWords
+        );
 
 
     const problems = [];
 
 
     /*
-       CHECK EVERY BLUE VALUE
+       CHECK BLUE VALUES
     */
 
-    for(const blueWord of blueNumbers){
+    for(
+        const blueWord of blueNumbers
+    ){
 
         const check =
-            checkBlueValue(
+            checkBlueWord(
                 blueWord,
                 rows
             );
@@ -1405,970 +1226,5 @@ async function inspectPage(
         ){
 
             problems.push({
-                word:blueWord,
-                measured:check.measured,
-                expected:check.expected
-            });
 
-        }
-
-    }
-
-
-    /*
-       REMOVE DUPLICATE / OVERLAPPING
-       DETECTIONS
-    */
-
-    const uniqueProblems = [];
-
-    for(const p of problems){
-
-        const c =
-            wordCenter(p.word);
-
-        let duplicate = false;
-
-        for(const existing of uniqueProblems){
-
-            const ec =
-                wordCenter(existing.word);
-
-            const distance =
-                Math.sqrt(
-                    Math.pow(c.x-ec.x,2) +
-                    Math.pow(c.y-ec.y,2)
-                );
-
-            if(distance < 25){
-
-                duplicate = true;
-                break;
-
-            }
-
-        }
-
-        if(!duplicate){
-
-            uniqueProblems.push(p);
-
-        }
-
-    }
-
-
-    if(uniqueProblems.length === 0){
-
-        return {
-            problem:false
-        };
-
-    }
-
-
-    /*
-       DRAW RED CIRCLES
-    */
-
-    for(const problem of uniqueProblems){
-
-        drawRedCircle(
-            canvas,
-            problem.word
-        );
-
-    }
-
-
-    return {
-        problem:true,
-        canvas:canvas,
-        problems:uniqueProblems
-    };
-
-}
-
-
-/* =========================================================
-   SHOW PROBLEM PAGE
-========================================================= */
-
-function showProblemPage(
-    fileName,
-    pageNumber,
-    result
-){
-
-    const box =
-        document.createElement("div");
-
-    box.className = "result";
-
-
-    const title =
-     getRowNumberValues(row);
-
-    if(values.length<2)
-        return null;
-
-
-    /*
-       Explicit MIN / MAX wording
-    */
-
-    if(
-        text.includes("MIN") &&
-        text.includes("MAX")
-    ){
-
-        /*
-           Normally:
-           MIN MAX MEASURED
-
-           Use first three printed numbers.
-        */
-
-        if(values.length>=2){
-
-            const min =
-                values[0].value;
-
-            const max =
-                values[1].value;
-
-            if(min<=max){
-
-                return {
-                    min,
-                    max
-                };
-
-            }
-
-        }
-
-    }
-
-
-    /*
-       Range pattern
-
-       Example:
-       109.78 -   extractNumbers(text);
-
-            if(numbers.length >= 2){
-
-                const min =
-                    numbers[numbers.length - 2];
-
-                const measured =
-                    numbers[numbers.length - 1];
-
-                if(measured < min){
-
-                    const badWord =
-                        candidates[candidates.length - 1];
-
-                    return {
-                        fail:true,
-                        reason:
-                            `Measured ${measured} < Minimum ${min}`,
-                        bbox:
-                            badWord?.bbox || null
-                    };
-
-                }
-
-            }
-
-        }
-
-        return null;
-    }
-
-
-    /*
-       Use the last three numeric values.
-    */
-
-    const last =
-        candidates.slice(-3);
-
-    const values =
-        last.map(w =>
-            cleanNumber(wordText(w))
-        );
-
-
-    const min = values[0];
-    const max = values[1];
-    const measured = values[2];
-
-
-    const result =
-        checkStandard(
-            min,
-            max,
-            measured
-        );
-
-
-    if(result === false){
-
-        return {
-
-            fail:true,
-
-            reason:
-                `Measured ${measured} is outside ${min} - ${max}`,
-
-            bbox:
-                last[2]?.bbox || null,
-
-            min,
-            max,
-            measured
-        };
-
-    }
-
-
-    return null;
-}
-
-
-/* =========================
-   SPECIAL ROW ANALYSIS
-========================= */
-
-function analyzeSpecialRows(row){
-
-    const upper =
-        row.text.toUpperCase();
-
-    /*
-       Minimum-only:
-       TOTAL HEIGHT 330.70 MIN 337.60
-    */
-
-    if(upper.includes("MIN")){
-
-        const nums =
-            extractNumbers(row.text);
-
-        if(nums.length >= 2){
-
-            const min =
-                nums[nums.length - 2];
-
-            const measured =
-                nums[nums.length - 1];
-
-            if(
-                measured < min &&
-                min > 10
-            ){
-
-                const ws =
-                    numericWords(row);
-
-                const bad =
-                    ws[ws.length - 1];
-
-                return {
-                    fail:true,
-                    reason:
-                        `Measured ${measured} < Minimum ${min}`,
-                    bbox:
-                        bad?.bbox || null
-                };
-
-            }
-
-        }
-
-    }
-
-
-    /*
-       Angle range.
-       Example:
-       17°30' - 18°30'
-       measured 18°00'
-    */
-
-    if(
-        upper.includes("ANGLE") &&
-        /[0-9].*[0-9]/.test(row.text)
-    ){
-
-        const all =
-            row.words
-            .map(wordText)
-            .join(" ");
-
-        const matches =
-            all.match(
-                /\d+(?:\.\d+)?\s*[°]?\s*\d{0,2}\s*['′]?/g
-            );
-
-        if(matches && matches.length >= 3){
-
-            const a =
-                parseAngle(matches[0]);
-
-            const b =
-                parseAngle(matches[1]);
-
-            const m =
-                parseAngle(matches[2]);
-
-            if(
-                a !== null &&
-                b !== null &&
-                m !== null &&
-                a <= b &&
-                (m < a || m > b)
-            ){
-
-                const ws =
-                    numericWords(row);
-
-                return {
-                    fail:true,
-                    reason:
-                        `Measured angle is outside allowed range`,
-                    bbox:
-                        ws[ws.length - 1]?.bbox || null
-                };
-
-            }
-
-        }
-
-    }
-
-    return null;
-}
-
-
-/* =========================
-   DRAW RED CIRCLE
-========================= */
-
-function drawRedCircle(canvas,bbox,scale){
-
-    if(!bbox) return;
-
-    const ctx =
-        canvas.getContext("2d");
-
-    const x =
-        bbox.x0 * scale;
-
-    const y =
-        bbox.y0 * scale;
-
-    const width =
-        (bbox.x1 - bbox.x0) * scale;
-
-    const height =
-        (bbox.y1 - bbox.y0) * scale;
-
-
-    const cx =
-        x + width / 2;
-
-    const cy =
-        y + height / 2;
-
-
-    const radius =
-        Math.max(width,height) * 0.9 + 15;
-
-
-    ctx.save();
-
-    ctx.strokeStyle = "red";
-
-    ctx.lineWidth =
-        Math.max(5,5 * scale);
-
-    ctx.beginPath();
-
-    ctx.ellipse(
-        cx,
-        cy,
-        radius,
-        radius * 0.7,
-        0,
-        0,
-        Math.PI * 2
-    );
-
-    ctx.stroke();
-
-    ctx.restore();
-
-}
-
-
-/* =========================
-   OCR IMAGE
-========================= */
-
-async function ocrImage(source){
-
-    const result =
-        await Tesseract.recognize(
-            source,
-            "eng",
-            {
-                logger:m => {
-
-                    if(
-                        m.status ===
-                        "recognizing text"
-                    ){
-
-                        setStatus(
-                            "OCR: " +
-                            Math.round(
-                                (m.progress || 0) * 100
-                            ) +
-                            "%"
-                        );
-
-                    }
-
-                }
-            }
-        );
-
-    return result.data;
-}
-
-
-/* =========================
-   PROCESS IMAGE
-========================= */
-
-async function processImage(file){
-
-    const img =
-        new Image();
-
-    const url =
-        URL.createObjectURL(file);
-
-    await new Promise(
-        (resolve,reject) => {
-
-            img.onload = resolve;
-
-            img.onerror = reject;
-
-            img.src = url;
-
-        }
-    );
-
-
-    const scale = 2;
-
-    const canvas =
-        document.createElement("canvas");
-
-    canvas.width =
-        img.naturalWidth * scale;
-
-    canvas.height =
-        img.naturalHeight * scale;
-
-    const ctx =
-        canvas.getContext("2d");
-
-    ctx.drawImage(
-        img,
-        0,
-        0,
-        canvas.width,
-        canvas.height
-    );
-
-
-    URL.revokeObjectURL(url);
-
-
-    const data =
-        await ocrImage(canvas);
-
-
-    const failures =
-        findFailures(data);
-
-
-    if(failures.length === 0){
-
-        return null;
-
-    }
-
-
-    failures.forEach(f => {
-
-        drawRedCircle(
-            canvas,
-            f.bbox,
-            scale
-        );
-
-    });
-
-
-    return {
-        canvas,
-        failures,
-        text:data.text || ""
-    };
-
-}
-
-
-/* =========================
-   PROCESS PDF
-========================= */
-
-async function processPDF(file){
-
-    const buffer =
-        await file.arrayBuffer();
-
-    const pdf =
-        await pdfjsLib.getDocument({
-            data:buffer
-        }).promise;
-
-
-    const pages = [];
-
-
-    for(
-        let pageNo = 1;
-        pageNo <= pdf.numPages;
-        pageNo++
-    ){
-
-        setStatus(
-            `Reading ${file.name} - Page ${pageNo}/${pdf.numPages}`
-        );
-
-
-        const page =
-            await pdf.getPage(pageNo);
-
-
-        const viewport =
-            page.getViewport({
-                scale:2.2
-            });
-
-
-        const canvas =
-            document.createElement("canvas");
-
-        canvas.width =
-            viewport.width;
-
-        canvas.height =
-            viewport.height;
-
-
-        const ctx =
-            canvas.getContext("2d");
-
-
-        await page.render({
-            canvasContext:ctx,
-            viewport
-        }).promise;
-
-
-        const data =
-            await ocrImage(canvas);
-
-
-        const failures =
-            findFailures(data);
-
-
-        if(failures.length > 0){
-
-            failures.forEach(f => {
-
-                drawRedCircle(
-                    canvas,
-                    f.bbox,
-                    1
-                );
-
-            });
-
-
-            pages.push({
-
-                pageNo,
-
-                canvas,
-
-                failures,
-
-                text:data.text || ""
-
-            });
-
-        }
-
-    }
-
-
-    return pages;
-}
-
-
-/* =========================
-   FIND FAILURES
-========================= */
-
-function findFailures(data){
-
-    const words =
-        data.words || [];
-
-    const rows =
-        makeRows(words);
-
-
-    const columnInfo =
-        findColumnPositions(words);
-
-
-    const failures = [];
-
-
-    rows.forEach(row => {
-
-        let result =
-            analyzeRow(
-                row,
-                columnInfo
-            );
-
-
-        if(!result){
-
-            result =
-                analyzeSpecialRows(row);
-
-        }
-
-
-        if(result?.fail){
-
-            failures.push({
-
-                reason:result.reason,
-
-                bbox:result.bbox,
-
-                rowText:row.text
-
-            });
-
-        }
-
-    });
-
-
-    return failures;
-}
-
-
-/* =========================
-   SHOW RESULT
-========================= */
-
-function showResult(
-    fileName,
-    pageNo,
-    result
-){
-
-    const box =
-        document.createElement("div");
-
-    box.className =
-        "failed-page";
-
-
-    const title =
-        document.createElement("div");
-
-    title.className =
-        "failed-title";
-
-    title.textContent =
-        `❌ FAILED - ${fileName}` +
-        (pageNo
-            ? ` - Page ${pageNo}`
-            : "");
-
-
-    box.appendChild(title);
-
-
-    const canvasWrap =
-        document.createElement("div");
-
-    canvasWrap.className =
-        "canvas-wrap";
-
-
-    canvasWrap.appendChild(
-        result.canvas
-    );
-
-
-    box.appendChild(
-        canvasWrap
-    );
-
-
-    const list =
-        document.createElement("div");
-
-    list.className =
-        "fail-list";
-
-
-    result.failures.forEach(
-        (f,index) => {
-
-            const item =
-                document.createElement("div");
-
-            item.className =
-                "fail-item";
-
-            item.innerHTML =
-                `<b>Failure ${index + 1}</b><br>` +
-                `${escapeHTML(f.reason)}<br>` +
-                `<small>${escapeHTML(f.rowText || "")}</small>`;
-
-            list.appendChild(item);
-
-        }
-    );
-
-
-    box.appendChild(list);
-
-
-    resultBox.appendChild(box);
-
-}
-
-
-/* =========================
-   ESCAPE HTML
-========================= */
-
-function escapeHTML(text){
-
-    return String(text || "")
-        .replace(/&/g,"&amp;")
-        .replace(/</g,"&lt;")
-        .replace(/>/g,"&gt;")
-        .replace(/"/g,"&quot;")
-        .replace(/'/g,"&#039;");
-
-}
-
-
-/* =========================
-   START SCAN
-========================= */
-
-window.startScan = async function(){
-
-    const files =
-        Array.from(fileInput.files);
-
-
-    if(files.length === 0){
-
-        alert(
-            "Please select PDF or image files."
-        );
-
-        return;
-
-    }
-
-
-    resultBox.innerHTML = "";
-
-    setProgress(0);
-
-
-    let totalPages = 0;
-    let failedPages = 0;
-    let processed = 0;
-
-
-    for(const file of files){
-
-        try{
-
-            setStatus(
-                "Processing: " +
-                file.name
-            );
-
-
-            const type =
-                file.type.toLowerCase();
-
-
-            if(type === "application/pdf" ||
-               file.name.toLowerCase().endsWith(".pdf")){
-
-
-                const pages =
-                    await processPDF(file);
-
-
-                totalPages +=
-                    Math.max(
-                        pages.length,
-                        1
-                    );
-
-
-                pages.forEach(page => {
-
-                    failedPages++;
-
-                    showResult(
-                        file.name,
-                        page.pageNo,
-                        page
-                    );
-
-                });
-
-
-            }else{
-
-
-                const result =
-                    await processImage(file);
-
-
-                totalPages++;
-
-
-                if(result){
-
-                    failedPages++;
-
-                    showResult(
-                        file.name,
-                        null,
-                        result
-                    );
-
-                }
-
-            }
-
-
-        }catch(error){
-
-            console.error(error);
-
-            const errorBox =
-                document.createElement("div");
-
-            errorBox.className =
-                "failed-page";
-
-            errorBox.innerHTML =
-                `<div class="failed-title">
-                    ⚠️ ERROR - ${escapeHTML(file.name)}
-                 </div>
-                 <div>
-                    ${escapeHTML(error.message)}
-                 </div>`;
-
-            resultBox.appendChild(
-                errorBox
-            );
-
-        }
-
-
-        processed++;
-
-        setProgress(
-            (processed / files.length) * 100
-        );
-
-    }
-
-
-    if(failedPages === 0){
-
-        resultBox.innerHTML = `
-            <div class="card">
-                <div class="no-fail">
-                    ✅ No failed sheets detected.
-                </div>
-            </div>
-        `;
-
-    }
-
-
-    setStatus(
-        `Scan complete. Failed sheets: ${failedPages}`
-    );
-
-};
-
-
-/* =========================
-   CLEAR
-========================= */
-
-window.clearAll = function(){
-
-    fileInput.value = "";
-
-    fileList.innerHTML = "";
-
-    resultBox.innerHTML = "";
-
-    setStatus(
-        "Select PDF / JPG / PNG inspection reports."
-    );
-
-    setProgress(0);
-
-};
-
-</script>
-
-</body>
-</html>
+               
