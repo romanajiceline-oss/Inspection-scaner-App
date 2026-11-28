@@ -13,7 +13,7 @@
 
 body{
     margin:0;
-    font-family:Arial, sans-serif;
+    font-family:Arial,sans-serif;
     background:#f2f4f7;
     color:#222;
 }
@@ -54,7 +54,7 @@ input[type="file"]{
     padding:12px;
     border:1px solid #ccc;
     border-radius:8px;
-    background:#fff;
+    background:white;
 }
 
 button{
@@ -254,14 +254,24 @@ th{
     background:#0d6efd;
     color:white;
     text-align:center;
-    padding:6px;
+    padding:7px;
     font-size:12px;
+    transition:width .2s;
 }
 
 .empty{
     text-align:center;
     color:#777;
     padding:20px;
+}
+
+.ocr-info{
+    margin-top:10px;
+    padding:10px;
+    background:#e7f1ff;
+    border-radius:8px;
+    font-size:13px;
+    color:#084298;
 }
 
 @media(max-width:600px){
@@ -289,7 +299,7 @@ th{
 
 <header>
     <h1>Inspection Report Scanner</h1>
-    <p>Upload multiple PDF / JPG / PNG inspection reports</p>
+    <p>PDF / Scanned PDF / JPG / PNG</p>
 </header>
 
 <div class="container">
@@ -307,18 +317,33 @@ th{
 
         <div id="fileList" class="file-list"></div>
 
-        <button class="scan-btn" onclick="processReports()">
+        <button
+            class="scan-btn"
+            onclick="processReports()"
+        >
             🔍 Scan Reports
         </button>
 
-        <button class="clear-btn" onclick="clearAll()">
+        <button
+            class="clear-btn"
+            onclick="clearAll()"
+        >
             🗑 Clear
         </button>
 
         <div id="progress" class="progress">
-            <div id="progressBar" class="progress-bar">
+
+            <div
+                id="progressBar"
+                class="progress-bar"
+            >
                 0%
             </div>
+
+        </div>
+
+        <div class="ocr-info">
+            💡 Scanned PDF-களும் OCR மூலம் படிக்கப்படும்.
         </div>
 
     </div>
@@ -337,37 +362,48 @@ th{
 import * as pdfjsLib from
 "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs";
 
+
 pdfjsLib.GlobalWorkerOptions.workerSrc =
 "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs";
 
 
-const fileInput = document.getElementById("fileInput");
-const fileList = document.getElementById("fileList");
-const results = document.getElementById("results");
-const progress = document.getElementById("progress");
-const progressBar = document.getElementById("progressBar");
+const fileInput =
+document.getElementById("fileInput");
+
+const fileList =
+document.getElementById("fileList");
+
+const results =
+document.getElementById("results");
+
+const progress =
+document.getElementById("progress");
+
+const progressBar =
+document.getElementById("progressBar");
 
 
-fileInput.addEventListener("change", function(){
+fileInput.addEventListener("change",function(){
 
-    fileList.innerHTML = "";
+    fileList.innerHTML="";
 
-    if(this.files.length === 0){
+    if(this.files.length===0){
         return;
     }
 
     Array.from(this.files).forEach((file,index)=>{
 
-        const div = document.createElement("div");
+        const div =
+        document.createElement("div");
 
-        div.className = "file-item";
+        div.className="file-item";
 
-        div.innerHTML =
-            (index + 1) +
-            ". " +
-            file.name +
-            " (" +
-            formatFileSize(file.size) +
+        div.innerHTML=
+            (index+1)+
+            ". "+
+            file.name+
+            " ("+
+            formatFileSize(file.size)+
             ")";
 
         fileList.appendChild(div);
@@ -379,40 +415,55 @@ fileInput.addEventListener("change", function(){
 
 function formatFileSize(bytes){
 
-    if(bytes < 1024){
-        return bytes + " B";
+    if(bytes<1024){
+        return bytes+" B";
     }
 
-    if(bytes < 1024 * 1024){
-        return (bytes / 1024).toFixed(1) + " KB";
+    if(bytes<1024*1024){
+        return (bytes/1024).toFixed(1)+" KB";
     }
 
-    return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+    return (bytes/(1024*1024)).toFixed(1)+" MB";
 }
 
 
-window.processReports = async function(){
+function updateProgress(value,text){
 
-    const files = Array.from(fileInput.files);
+    value=Math.max(0,Math.min(100,value));
 
-    if(files.length === 0){
+    progressBar.style.width=value+"%";
 
-        alert("Please select inspection reports first.");
+    progressBar.textContent=
+        text || Math.round(value)+"%";
+}
+
+
+window.processReports=async function(){
+
+    const files=
+    Array.from(fileInput.files);
+
+    if(files.length===0){
+
+        alert(
+            "Please select inspection reports first."
+        );
 
         return;
     }
 
-    results.innerHTML = "";
+    results.innerHTML="";
 
-    progress.style.display = "block";
+    progress.style.display="block";
 
-    let completed = 0;
+    let completed=0;
 
     for(const file of files){
 
         try{
 
-            const reportData = await processSingleReport(file);
+            const reportData=
+            await processSingleReport(file);
 
             displayReport(reportData);
 
@@ -423,167 +474,403 @@ window.processReports = async function(){
 
             displayErrorReport(
                 file.name,
-                error.message || "Unable to process this report."
+                error.message ||
+                "Unable to process this report."
             );
 
         }
 
         completed++;
 
-        const percent =
-            Math.round((completed / files.length) * 100);
+        const percent=
+            Math.round(
+                (completed/files.length)*100
+            );
 
-        progressBar.style.width = percent + "%";
-        progressBar.textContent = percent + "%";
+        updateProgress(
+            percent,
+            "Reports "+completed+
+            " / "+files.length
+        );
     }
+
 
     setTimeout(()=>{
 
-        progress.style.display = "none";
-        progressBar.style.width = "0%";
-        progressBar.textContent = "0%";
+        progress.style.display="none";
 
-    },1000);
+        updateProgress(0,"0%");
+
+    },1200);
 
 };
 
 
 async function processSingleReport(file){
 
-    let text = "";
+    let text="";
 
-    if(file.type === "application/pdf" ||
-       file.name.toLowerCase().endsWith(".pdf")){
 
-        text = await extractPdfText(file);
+    if(
+        file.type==="application/pdf" ||
+        file.name.toLowerCase().endsWith(".pdf")
+    ){
+
+        text=
+        await extractPdfTextWithOCR(file);
 
     }
     else{
 
-        text = await extractImageText(file);
+        text=
+        await extractImageText(file);
 
     }
 
-    if(!text || text.trim().length === 0){
 
-        text = "No readable text found in this report.";
+    if(
+        !text ||
+        text.trim().length===0
+    ){
+
+        text=
+        "No readable text found in this report.";
 
     }
 
-    return extractInspectionData(text, file.name);
+
+    return extractInspectionData(
+        text,
+        file.name
+    );
 }
 
 
+/* =====================================================
+   IMAGE OCR
+===================================================== */
+
 async function extractImageText(file){
 
-    const result = await Tesseract.recognize(
+    updateProgress(
+        0,
+        "Reading image..."
+    );
+
+
+    const result=
+    await Tesseract.recognize(
         file,
         "eng",
         {
-            logger: function(message){
+            logger:function(message){
 
-                if(message.status === "recognizing text"){
+                if(
+                    message.status===
+                    "recognizing text"
+                ){
 
-                    const value =
-                        Math.round((message.progress || 0) * 100);
+                    const value=
+                    Math.round(
+                        (message.progress||0)*100
+                    );
 
-                    progressBar.textContent =
-                        "OCR " + value + "%";
+                    updateProgress(
+                        value,
+                        "Image OCR "+value+"%"
+                    );
                 }
 
             }
         }
     );
 
+
     return result.data.text || "";
 }
 
 
-async function extractPdfText(file){
+/* =====================================================
+   PDF TEXT + SCANNED PDF OCR
+===================================================== */
 
-    const arrayBuffer = await file.arrayBuffer();
+async function extractPdfTextWithOCR(file){
 
-    const pdf = await pdfjsLib.getDocument({
-        data: arrayBuffer
+    const arrayBuffer=
+    await file.arrayBuffer();
+
+
+    const pdf=
+    await pdfjsLib.getDocument({
+        data:arrayBuffer
     }).promise;
 
-    let fullText = "";
 
-    for(let pageNumber = 1;
-        pageNumber <= pdf.numPages;
-        pageNumber++){
+    let fullText="";
 
-        const page = await pdf.getPage(pageNumber);
 
-        const content =
-            await page.getTextContent();
+    for(
+        let pageNumber=1;
+        pageNumber<=pdf.numPages;
+        pageNumber++
+    ){
 
-        const pageText =
-            content.items
-            .map(item => item.str)
-            .join(" ");
+        const page=
+        await pdf.getPage(pageNumber);
 
-        fullText +=
-            "\n--- PAGE " +
-            pageNumber +
-            " ---\n" +
-            pageText;
+
+        /*
+            First try normal PDF text.
+        */
+
+        const content=
+        await page.getTextContent();
+
+
+        const pageText=
+        content.items
+        .map(item=>item.str)
+        .join(" ")
+        .trim();
+
+
+        /*
+            If normal text exists,
+            use it.
+        */
+
+        if(pageText.length>20){
+
+            fullText+=
+                "\n--- PAGE "+
+                pageNumber+
+                " ---\n"+
+                pageText;
+
+            updateProgress(
+                Math.round(
+                    (pageNumber/pdf.numPages)*100
+                ),
+                "Reading PDF page "+
+                pageNumber+
+                " / "+
+                pdf.numPages
+            );
+
+            continue;
+        }
+
+
+        /*
+            No selectable text.
+            Therefore render PDF page
+            as image and OCR it.
+        */
+
+        updateProgress(
+            Math.round(
+                ((pageNumber-1)/
+                pdf.numPages)*100
+            ),
+            "OCR PDF page "+
+            pageNumber+
+            " / "+
+            pdf.numPages
+        );
+
+
+        const ocrText=
+        await ocrPdfPage(
+            page,
+            pageNumber,
+            pdf.numPages
+        );
+
+
+        fullText+=
+            "\n--- PAGE "+
+            pageNumber+
+            " OCR ---\n"+
+            ocrText;
     }
+
 
     return fullText;
 }
 
 
-function extractInspectionData(text, fileName){
+/* =====================================================
+   RENDER PDF PAGE TO IMAGE + OCR
+===================================================== */
 
-    const cleanText =
-        text.replace(/\r/g," ")
-            .replace(/[ \t]+/g," ")
-            .trim();
+async function ocrPdfPage(
+    page,
+    pageNumber,
+    totalPages
+){
 
+    /*
+        Scale 1.8 gives better OCR quality
+        while keeping mobile memory reasonable.
+    */
 
-    // PART NUMBER
-
-    const partMatch =
-        cleanText.match(
-            /(?:Part\s*No|Part\s*Number|Part)\s*[:\-]?\s*([A-Za-z0-9\-\/]+)/i
-        );
-
-
-    // DRAWING NUMBER
-
-    const drawingMatch =
-        cleanText.match(
-            /(?:Drawing\s*No|Drawing\s*Number|DWG)\s*[:\-]?\s*([A-Za-z0-9\-\/]+)/i
-        );
+    const scale=1.8;
 
 
-    // DATE
-
-    const dateMatch =
-        cleanText.match(
-            /(?:Date|Inspection\s*Date)\s*[:\-]?\s*(\d{1,4}[\/\-]\d{1,2}[\/\-]\d{1,4})/i
-        );
+    const viewport=
+    page.getViewport({
+        scale:scale
+    });
 
 
-    // INSPECTOR
-
-    const inspectorMatch =
-        cleanText.match(
-            /(?:Inspector|Inspected\s*By)\s*[:\-]?\s*([A-Za-z .]{2,40})/i
-        );
+    const canvas=
+    document.createElement("canvas");
 
 
-    const dimensions =
-        checkDimensions(cleanText);
+    const context=
+    canvas.getContext("2d");
 
 
-    let passed = 0;
-    let failed = 0;
+    canvas.width=
+    Math.floor(viewport.width);
+
+
+    canvas.height=
+    Math.floor(viewport.height);
+
+
+    await page.render({
+        canvasContext:context,
+        viewport:viewport
+    }).promise;
+
+
+    /*
+        Convert canvas to image.
+    */
+
+    const imageData=
+    canvas.toDataURL(
+        "image/png"
+    );
+
+
+    /*
+        OCR the rendered page.
+    */
+
+    const result=
+    await Tesseract.recognize(
+        imageData,
+        "eng",
+        {
+            logger:function(message){
+
+                if(
+                    message.status===
+                    "recognizing text"
+                ){
+
+                    const ocrProgress=
+                    message.progress||0;
+
+
+                    const pageBase=
+                    ((pageNumber-1)/
+                    totalPages)*100;
+
+
+                    const pageShare=
+                    100/totalPages;
+
+
+                    const totalProgress=
+                    pageBase+
+                    (ocrProgress*pageShare);
+
+
+                    updateProgress(
+                        totalProgress,
+                        "OCR Page "+
+                        pageNumber+
+                        " / "+
+                        totalPages+
+                        " "+
+                        Math.round(
+                            ocrProgress*100
+                        )+
+                        "%"
+                    );
+                }
+
+            }
+        }
+    );
+
+
+    /*
+        Free canvas memory.
+    */
+
+    canvas.width=1;
+    canvas.height=1;
+
+
+    return result.data.text || "";
+}
+
+
+/* =====================================================
+   INSPECTION DATA EXTRACTION
+===================================================== */
+
+function extractInspectionData(
+    text,
+    fileName
+){
+
+    const cleanText=
+    text
+    .replace(/\r/g," ")
+    .replace(/[ \t]+/g," ")
+    .trim();
+
+
+    const partMatch=
+    cleanText.match(
+        /(?:Part\s*No|Part\s*Number|Part)\s*[:\-]?\s*([A-Za-z0-9\-\/]+)/i
+    );
+
+
+    const drawingMatch=
+    cleanText.match(
+        /(?:Drawing\s*No|Drawing\s*Number|DWG)\s*[:\-]?\s*([A-Za-z0-9\-\/]+)/i
+    );
+
+
+    const dateMatch=
+    cleanText.match(
+        /(?:Date|Inspection\s*Date)\s*[:\-]?\s*(\d{1,4}[\/\-]\d{1,2}[\/\-]\d{1,4})/i
+    );
+
+
+    const inspectorMatch=
+    cleanText.match(
+        /(?:Inspector|Inspected\s*By)\s*[:\-]?\s*([A-Za-z .]{2,40})/i
+    );
+
+
+    const dimensions=
+    checkDimensions(cleanText);
+
+
+    let passed=0;
+    let failed=0;
+
 
     dimensions.forEach(item=>{
 
-        if(item.result === "PASS"){
+        if(item.result==="PASS"){
             passed++;
         }
         else{
@@ -593,7 +880,7 @@ function extractInspectionData(text, fileName){
     });
 
 
-    return {
+    return{
 
         fileName:fileName,
 
@@ -626,7 +913,7 @@ function extractInspectionData(text, fileName){
         failed:failed,
 
         overall:
-            failed === 0
+            failed===0
             ? "OK"
             : "NOT OK",
 
@@ -635,43 +922,38 @@ function extractInspectionData(text, fileName){
 }
 
 
+/* =====================================================
+   DIMENSION CHECK
+===================================================== */
+
 function checkDimensions(text){
 
-    const dimensions = [];
+    const dimensions=[];
 
 
-    /*
-        Supported examples:
-
-        10 10 0.1
-        20 20.05 0.05
-        50 49.8 0.2
-
-        Meaning:
-
-        Nominal Actual Tolerance
-    */
-
-
-    const regex =
-        /(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s*(?:±|\+\/-|\+\/−)?\s*(\d+(?:\.\d+)?)/g;
+    const regex=
+    /(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s*(?:±|\+\/-|\+\/−)?\s*(\d+(?:\.\d+)?)/g;
 
 
     let match;
 
-    let index = 1;
+    let index=1;
 
 
-    while((match = regex.exec(text)) !== null){
+    while(
+        (match=regex.exec(text))!==null
+    ){
 
-        const nominal =
-            parseFloat(match[1]);
+        const nominal=
+        parseFloat(match[1]);
 
-        const actual =
-            parseFloat(match[2]);
 
-        const tolerance =
-            parseFloat(match[3]);
+        const actual=
+        parseFloat(match[2]);
+
+
+        const tolerance=
+        parseFloat(match[3]);
 
 
         if(
@@ -683,16 +965,17 @@ function checkDimensions(text){
         }
 
 
-        const lower =
-            nominal - tolerance;
-
-        const upper =
-            nominal + tolerance;
+        const lower=
+        nominal-tolerance;
 
 
-        const pass =
-            actual >= lower &&
-            actual <= upper;
+        const upper=
+        nominal+tolerance;
+
+
+        const pass=
+        actual>=lower &&
+        actual<=upper;
 
 
         dimensions.push({
@@ -724,45 +1007,57 @@ function checkDimensions(text){
 }
 
 
+/* =====================================================
+   DISPLAY REPORT
+===================================================== */
+
 function displayReport(data){
 
-    const reportCard =
-        document.createElement("div");
-
-    reportCard.className = "report-card";
+    const reportCard=
+    document.createElement("div");
 
 
-    const statusClass =
-        data.overall === "OK"
-        ? "status-ok"
-        : "status-fail";
+    reportCard.className=
+    "report-card";
 
 
-    let dimensionsHTML = "";
+    const statusClass=
+    data.overall==="OK"
+    ? "status-ok"
+    : "status-fail";
 
 
-    if(data.dimensions.length === 0){
+    let dimensionsHTML="";
 
-        dimensionsHTML = `
+
+    if(data.dimensions.length===0){
+
+        dimensionsHTML=`
+
             <div class="empty">
+
                 No dimension data detected.
+
             </div>
+
         `;
 
     }
     else{
 
-        let rows = "";
+        let rows="";
+
 
         data.dimensions.forEach(item=>{
 
-            const resultClass =
-                item.result === "PASS"
-                ? "pass"
-                : "fail";
+            const resultClass=
+            item.result==="PASS"
+            ? "pass"
+            : "fail";
 
 
-            rows += `
+            rows+=`
+
                 <tr>
 
                     <td>${item.no}</td>
@@ -771,26 +1066,36 @@ function displayReport(data){
 
                     <td>${item.actual}</td>
 
-                    <td>± ${item.tolerance}</td>
+                    <td>
+                        ± ${item.tolerance}
+                    </td>
 
-                    <td>${item.lower.toFixed(3)}</td>
+                    <td>
+                        ${item.lower.toFixed(3)}
+                    </td>
 
-                    <td>${item.upper.toFixed(3)}</td>
+                    <td>
+                        ${item.upper.toFixed(3)}
+                    </td>
 
                     <td class="${resultClass}">
                         ${item.result}
                     </td>
 
                 </tr>
+
             `;
 
         });
 
 
-        dimensionsHTML = `
+        dimensionsHTML=`
+
             <div class="dimension-section">
 
-                <h4>Dimension Results</h4>
+                <h4>
+                    Dimension Results
+                </h4>
 
                 <div class="table-wrapper">
 
@@ -799,6 +1104,7 @@ function displayReport(data){
                         <thead>
 
                             <tr>
+
                                 <th>No</th>
                                 <th>Nominal</th>
                                 <th>Actual</th>
@@ -806,12 +1112,15 @@ function displayReport(data){
                                 <th>Lower</th>
                                 <th>Upper</th>
                                 <th>Result</th>
+
                             </tr>
 
                         </thead>
 
                         <tbody>
+
                             ${rows}
+
                         </tbody>
 
                     </table>
@@ -819,39 +1128,48 @@ function displayReport(data){
                 </div>
 
             </div>
+
         `;
 
     }
 
 
-    // FAILED DIMENSIONS
-
-    let failedHTML = "";
+    let failedHTML="";
 
 
-    if(data.failed > 0){
+    if(data.failed>0){
 
-        const failedItems =
-            data.dimensions.filter(
-                item => item.result === "FAIL"
-            );
+        const failedItems=
+        data.dimensions.filter(
+            item=>item.result==="FAIL"
+        );
 
 
-        failedHTML = `
+        failedHTML=`
 
             <div class="failed-box">
 
-                <h4>⚠ Failed Dimensions</h4>
+                <h4>
+                    ⚠ Failed Dimensions
+                </h4>
 
                 ${failedItems.map(item=>`
 
                     <div class="failed-item">
 
                         Dimension ${item.no} :
-                        Nominal = ${item.nominal},
-                        Actual = ${item.actual},
-                        Tolerance = ±${item.tolerance},
-                        Allowed = ${item.lower.toFixed(3)}
+
+                        Nominal =
+                        ${item.nominal},
+
+                        Actual =
+                        ${item.actual},
+
+                        Tolerance =
+                        ±${item.tolerance},
+
+                        Allowed =
+                        ${item.lower.toFixed(3)}
                         to
                         ${item.upper.toFixed(3)}
 
@@ -866,15 +1184,18 @@ function displayReport(data){
     }
 
 
-    reportCard.innerHTML = `
+    reportCard.innerHTML=`
 
         <div class="report-header">
 
             <h3>
-                📄 ${escapeHtml(data.fileName)}
+                📄
+                ${escapeHtml(data.fileName)}
             </h3>
 
-            <div class="report-status ${statusClass}">
+            <div
+                class="report-status ${statusClass}"
+            >
 
                 Overall Result:
                 ${data.overall}
@@ -998,7 +1319,9 @@ function displayReport(data){
 
                 <br>
 
-                <textarea readonly>${escapeHtml(data.rawText)}</textarea>
+                <textarea readonly>
+${escapeHtml(data.rawText)}
+                </textarea>
 
             </details>
 
@@ -1011,20 +1334,30 @@ function displayReport(data){
 }
 
 
-function displayErrorReport(fileName,errorMessage){
+/* =====================================================
+   ERROR REPORT
+===================================================== */
 
-    const reportCard =
-        document.createElement("div");
+function displayErrorReport(
+    fileName,
+    errorMessage
+){
 
-    reportCard.className = "report-card";
+    const reportCard=
+    document.createElement("div");
 
 
-    reportCard.innerHTML = `
+    reportCard.className=
+    "report-card";
+
+
+    reportCard.innerHTML=`
 
         <div class="report-header">
 
             <h3>
-                📄 ${escapeHtml(fileName)}
+                📄
+                ${escapeHtml(fileName)}
             </h3>
 
             <div class="report-status status-fail">
@@ -1033,8 +1366,15 @@ function displayErrorReport(fileName,errorMessage){
 
         </div>
 
-        <div style="padding:15px;color:#dc3545;">
+        <div
+            style="
+                padding:15px;
+                color:#dc3545;
+            "
+        >
+
             ${escapeHtml(errorMessage)}
+
         </div>
 
     `;
@@ -1044,30 +1384,41 @@ function displayErrorReport(fileName,errorMessage){
 }
 
 
+/* =====================================================
+   HTML ESCAPE
+===================================================== */
+
 function escapeHtml(value){
 
     return String(value)
+
         .replace(/&/g,"&amp;")
+
         .replace(/</g,"&lt;")
+
         .replace(/>/g,"&gt;")
+
         .replace(/"/g,"&quot;")
+
         .replace(/'/g,"&#039;");
 }
 
 
-window.clearAll = function(){
+/* =====================================================
+   CLEAR
+===================================================== */
 
-    fileInput.value = "";
+window.clearAll=function(){
 
-    fileList.innerHTML = "";
+    fileInput.value="";
 
-    results.innerHTML = "";
+    fileList.innerHTML="";
 
-    progress.style.display = "none";
+    results.innerHTML="";
 
-    progressBar.style.width = "0%";
+    progress.style.display="none";
 
-    progressBar.textContent = "0%";
+    updateProgress(0,"0%");
 
 };
 
