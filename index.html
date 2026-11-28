@@ -7,6 +7,7 @@
 <title>GTN Inspection Report Scanner</title>
 
 <style>
+
 *{
     box-sizing:border-box;
 }
@@ -15,8 +16,7 @@ body{
     margin:0;
     padding:20px;
     background:#f2f4f7;
-    font-family:Arial, sans-serif;
-    color:#222;
+    font-family:Arial,sans-serif;
 }
 
 .container{
@@ -30,8 +30,7 @@ body{
 
 h1{
     text-align:center;
-    margin-top:0;
-    color:#123;
+    margin:0 0 8px 0;
     font-size:24px;
 }
 
@@ -41,13 +40,18 @@ h1{
     margin-bottom:20px;
 }
 
-input[type="file"]{
+.file-box{
     width:100%;
-    padding:14px;
-    border:2px dashed #888;
+    padding:18px;
+    border:2px dashed #777;
     border-radius:10px;
     background:#fafafa;
     margin-bottom:15px;
+}
+
+input[type="file"]{
+    width:100%;
+    font-size:16px;
 }
 
 .buttons{
@@ -58,8 +62,8 @@ input[type="file"]{
 
 button{
     flex:1;
-    border:0;
     padding:15px;
+    border:0;
     border-radius:10px;
     font-size:16px;
     font-weight:bold;
@@ -77,30 +81,30 @@ button{
 }
 
 button:active{
-    transform:scale(0.98);
+    transform:scale(0.97);
 }
 
 .status{
-    padding:12px;
-    border-radius:8px;
+    padding:14px;
+    border-radius:10px;
     background:#eef3ff;
-    margin-bottom:15px;
-    font-weight:bold;
     text-align:center;
+    font-weight:bold;
+    margin-bottom:15px;
 }
 
 .result{
     padding:15px;
+    background:#f7f7f7;
     border-radius:10px;
-    background:#f8f8f8;
-    min-height:80px;
+    min-height:100px;
 }
 
 .file-item{
-    padding:10px;
-    margin:7px 0;
     background:white;
     border:1px solid #ddd;
+    padding:12px;
+    margin-bottom:8px;
     border-radius:8px;
 }
 
@@ -113,8 +117,10 @@ button:active{
     color:red;
     font-weight:bold;
 }
+
 </style>
 </head>
+
 
 <body>
 
@@ -126,31 +132,51 @@ button:active{
         Inspection Report Verification
     </div>
 
-    <input
-        type="file"
-        id="fileInput"
-        accept="image/*,.pdf"
-        multiple
-    >
+
+    <div class="file-box">
+
+        <input
+            type="file"
+            id="fileInput"
+            accept="image/jpeg,image/png,application/pdf"
+            multiple
+        >
+
+    </div>
+
 
     <div class="buttons">
 
-        <button id="scanBtn">
+        <button
+            type="button"
+            id="scanBtn">
             SCAN REPORTS
         </button>
 
-        <button id="clearBtn">
+        <button
+            type="button"
+            id="clearBtn">
             CLEAR
         </button>
 
     </div>
 
-    <div class="status" id="statusBox">
-        Please select inspection report file(s)
+
+    <div
+        class="status"
+        id="statusBox">
+
+        Please select report file(s)
+
     </div>
 
-    <div class="result" id="resultBox">
+
+    <div
+        class="result"
+        id="resultBox">
+
         No files selected.
+
     </div>
 
 </div>
@@ -160,939 +186,267 @@ button:active{
 
 document.addEventListener("DOMContentLoaded", function(){
 
-    const fileInput = document.getElementById("fileInput");
-    const scanBtn = document.getElementById("scanBtn");
-    const clearBtn = document.getElementById("clearBtn");
+    const fileInput =
+        document.getElementById("fileInput");
 
-    const statusBox = document.getElementById("statusBox");
-    const resultBox = document.getElementById("resultBox");
+    const scanBtn =
+        document.getElementById("scanBtn");
+
+    const clearBtn =
+        document.getElementById("clearBtn");
+
+    const statusBox =
+        document.getElementById("statusBox");
+
+    const resultBox =
+        document.getElementById("resultBox");
 
 
-    /* FILE SELECT */
+    /* ==========================================
+       FILE SELECT
+    ========================================== */
 
-    fileInput.addEventListener("change", function(){
+    fileInput.addEventListener(
+        "change",
+        function(){
 
-        const files = fileInput.files;
+            const files =
+                fileInput.files;
 
-        if(files.length === 0){
+            if(files.length === 0){
+
+                statusBox.innerText =
+                    "Please select report file(s)";
+
+                resultBox.innerHTML =
+                    "No files selected.";
+
+                return;
+            }
+
 
             statusBox.innerText =
-                "Please select inspection report file(s)";
+                files.length +
+                " file(s) selected";
+
+
+            let html = "";
+
+
+            for(
+                let i = 0;
+                i < files.length;
+                i++
+            ){
+
+                const file =
+                    files[i];
+
+
+                html +=
+                    '<div class="file-item">' +
+
+                    '<b>File ' +
+                    (i + 1) +
+                    '</b><br>' +
+
+                    escapeHTML(
+                        file.name
+                    ) +
+
+                    '<br><small>' +
+
+                    getFileSize(
+                        file.size
+                    ) +
+
+                    '</small>' +
+
+                    '</div>';
+
+            }
+
+
+            resultBox.innerHTML =
+                html;
+
+        }
+    );
+
+
+    /* ==========================================
+       SCAN BUTTON
+    ========================================== */
+
+    scanBtn.addEventListener(
+        "click",
+        function(){
+
+            const files =
+                fileInput.files;
+
+
+            if(
+                !files ||
+                files.length === 0
+            ){
+
+                statusBox.innerText =
+                    "PLEASE SELECT A FILE FIRST";
+
+                statusBox.className =
+                    "status error";
+
+                resultBox.innerHTML =
+                    "<b>No file selected.</b><br><br>" +
+                    "Please choose JPG, PNG or PDF.";
+
+                return;
+            }
+
+
+            statusBox.className =
+                "status";
+
+            statusBox.innerText =
+                "SCAN BUTTON WORKING";
+
+
+            let html = "";
+
+
+            html +=
+                '<div class="success">' +
+                'SCAN STARTED SUCCESSFULLY' +
+                '</div>';
+
+
+            html +=
+                "<br>" +
+                "<b>Total files:</b> " +
+                files.length;
+
+
+            html +=
+                "<br><br>";
+
+
+            for(
+                let i = 0;
+                i < files.length;
+                i++
+            ){
+
+                html +=
+                    '<div class="file-item">' +
+
+                    '<b>File ' +
+                    (i + 1) +
+                    '</b><br>' +
+
+                    escapeHTML(
+                        files[i].name
+                    ) +
+
+                    '<br><br>' +
+
+                    '<b>Status:</b> Ready';
+
+                html +=
+                    '</div>';
+
+            }
+
+
+            html +=
+                "<br>" +
+
+                "<b>Scanner status:</b><br>" +
+
+                "File received successfully.";
+
+
+            resultBox.innerHTML =
+                html;
+
+        }
+    );
+
+
+    /* ==========================================
+       CLEAR BUTTON
+    ========================================== */
+
+    clearBtn.addEventListener(
+        "click",
+        function(){
+
+            fileInput.value = "";
+
+
+            statusBox.className =
+                "status";
+
+
+            statusBox.innerText =
+                "CLEARED — Please select report file(s)";
+
 
             resultBox.innerHTML =
                 "No files selected.";
 
-            return;
-        }
-
-
-        statusBox.innerText =
-            files.length + " file(s) selected";
-
-
-        let html = "";
-
-        for(let i = 0; i < files.length; i++){
-
-            html +=
-                '<div class="file-item">' +
-                '<b>' + (i + 1) + '.</b> ' +
-                escapeHtml(files[i].name) +
-                '<br>' +
-                '<small>' +
-                formatFileSize(files[i].size) +
-                '</small>' +
-                '</div>';
-        }
-
-
-        resultBox.innerHTML = html;
-
-    });
-
-
-    /* SCAN BUTTON */
-
-    scanBtn.addEventListener("click", function(){
-
-        const files = fileInput.files;
-
-
-        if(!files || files.length === 0){
-
-            statusBox.innerText =
-                "PLEASE SELECT A FILE FIRST";
-
-            statusBox.className =
-                "status error";
-
-            resultBox.innerHTML =
-                "<b>No file selected.</b><br><br>" +
-                "Please choose JPG, PNG or PDF report.";
-
-            return;
-        }
-
-
-        statusBox.className = "status";
-
-        statusBox.innerText =
-            "SCAN BUTTON WORKING";
-
-
-        let html = "";
-
-        html +=
-            '<div class="success">' +
-            'SCAN STARTED SUCCESSFULLY' +
-            '</div>';
-
-        html += "<br>";
-
-        html +=
-            "<b>Total files:</b> " +
-            files.length;
-
-        html += "<br><br>";
-
-        for(let i = 0; i < files.length; i++){
-
-            html +=
-                '<div class="file-item">' +
-
-                '<b>File ' +
-                (i + 1) +
-                '</b><br>' +
-
-                escapeHtml(files[i].name) +
-
-                "<br><br>" +
-
-                "<b>Status:</b> Ready for scanning" +
-
-                "</div>";
-        }
-
-
-        html += "<br>";
-
-        html +=
-            "<b>Next stage:</b><br>" +
-            "OCR + Blue Ink Measurement Detection";
-
-
-        resultBox.innerHTML = html;
-
-    });
-
-
-    /* CLEAR BUTTON */
-
-    clearBtn.addEventListener("click", function(){
-
-        fileInput.value = "";
-
-        statusBox.className = "status";
-
-        statusBox.innerText =
-            "CLEARED — Please select inspection report file(s)";
-
-        resultBox.innerHTML =
-            "Noords.push(word);
-
-    }
-
-
-    for(
-        const row of rows
-    ){
-
-        row.words.sort(
-            (a,b)=>
-            a.bbox.x0 -
-            b.bbox.x0
-        );
-
-        row.text =
-            row.words
-            .map(
-                w=>w.text
-            )
-            .join(" ");
-
-    }
-
-
-    return rows;
-
-}
-
-
-/* =====================================================
-   FIND LIMIT
-===================================================== */
-
-function findLimit(row){
-
-    const words =
-        row.words;
-
-    const numbers = [];
-
-    for(
-        let i=0;
-        i<words.length;
-        i++
-    ){
-
-        const value =
-            getNumber(
-                words[i]
-            );
-
-        if(value !== null){
-
-            numbers.push({
-
-                value:value,
-
-                word:words[i],
-
-                index:i
-
-            });
-
-        }
-
-    }
-
-    if(
-        numbers.length < 2
-    ){
-
-        return null;
-
-    }
-
-
-    /*
-       ± pattern
-    */
-
-    for(
-        let i=0;
-        i<numbers.length;
-        i++
-    ){
-
-        for(
-            let j=i+1;
-            j<numbers.length;
-            j++
-        ){
-
-            const between =
-                words
-                .slice(
-                    numbers[i].index+1,
-                    numbers[j].index
-                )
-                .map(
-                    w=>w.text
-                )
-                .join("")
-                .toLowerCase();
-
-            if(
-                between.includes("±") ||
-                between.includes("+/-") ||
-                between.includes("+-")
-            ){
-
-                return {
-
-                    type:"tolerance",
-
-                    nominal:
-                    numbers[i].value,
-
-                    tolerance:
-                    Math.abs(
-                        numbers[j].value
-                    ),
-
-                    reference:
-                    numbers[i].word
-
-                };
-
-            }
-
-        }
-
-    }
-
-
-    /*
-       Two close values
-    */
-
-    for(
-        let i=0;
-        i<numbers.length-1;
-        i++
-    ){
-
-        const a =
-            numbers[i];
-
-        const b =
-            numbers[i+1];
-
-        const gap =
-            b.word.bbox.x0 -
-            a.word.bbox.x1;
-
-        if(gap < 250){
-
-            const min =
-                Math.min(
-                    a.value,
-                    b.value
-                );
-
-            const max =
-                Math.max(
-                    a.value,
-                    b.value
-                );
-
-            if(
-                max > min &&
-                max-min <
-                Math.max(
-                    20,
-                    Math.abs(min)*0.5
-                )
-            ){
-
-                return {
-
-                    type:"range           row = r;
-                break;
-
-            }
-
-        }
-
-        if(!row){
-
-            row = {
-                cy:c.y,
-                words:[]
-            };
-
-            rows.push(row);
-
-        }
-
-        row.words.push(word);
-
-    }
-
-    rows.forEach(
-        row => {
-
-            row.words.sort(
-                (a,b)=>
-                    a.bbox.x0 -
-                    b.bbox.x0
-            );
-
-            row.text =
-                row.words
-                .map(w=>w.text)
-                .join(" ");
-
         }
     );
 
-    return rows;
 
-}
+    /* ==========================================
+       ESCAPE HTML
+    ========================================== */
 
+    function escapeHTML(text){
 
-/* =========================================================
-   FIND TOLERANCE IN ROW
-========================================================= */
-
-function findToleranceInfo(row){
-
-    const words =
-        row.words;
-
-    const numeric = [];
-
-    for(let i=0;i<words.length;i++){
-
-        const word =
-            words[i];
-
-        const n =
-            getNumber(word);
-
-        if(n !== null){
-
-            numeric.push({
-                index:i,
-                value:n,
-                word:word
-            });
-
-        }
-
-    }
-
-    if(numeric.length < 2){
-        return null;
-    }
-
-
-    /*
-       PATTERN:
-       10.00 +/- 0.05
-       10.00 ± 0.05
-    */
-
-    for(let i=0;i<numeric.length;i++){
-
-        for(
-            let j=i+1;
-            j<numeric.length;
-            j++
-        ){
-
-            const a =
-                numeric[i];
-
-            const b =
-                numeric[j];
-
-            const between =
-                words
-                .slice(
-                    a.index+1,
-                    b.index
-                )
-                .map(w=>w.text)
-                .join("")
-                .toLowerCase();
-
-            if(
-                between.includes("±") ||
-                between.includes("+/-") ||
-                between.includes("+-") ||
-                between.includes("+/")
-            ){
-
-                const tolerance =
-                    Math.abs(b.value);
-
-                if(
-                    tolerance <=
-                    Math.max(
-                        100,
-                        Math.abs(a.value)*2
-                    )
-                ){
-
-                    return {
-                        type:"tolerance",
-                        nominal:a.value,
-                        tolerance:tolerance,
-                        firstWord:a.word,
-                        secondWord:b.word
-                    };
-
-                }
-
-            }
-
-        }
+        return String(text)
+            .replace(/&/g,"&amp;")
+            .replace(/</g,"&lt;")
+            .replace(/>/g,"&gt;")
+            .replace(/"/g,"&quot;")
+            .replace(/'/g,"&#039;");
 
     }
 
 
-    /*
-       PATTERN:
-       9.95 10.05
-    */
+    /* ==========================================
+       FILE SIZE
+    ========================================== */
 
-    for(
-        let i=0;
-        i<numeric.length-1;
-        i++
-    ){
+    function getFileSize(bytes){
 
-        const a =
-            numeric[i];
+        if(bytes < 1024){
 
-        const b =
-            numeric[i+1];
-
-        const gap =
-            b.word.bbox.x0 -
-            a.word.bbox.x1;
-
-        if(gap < 300){
-
-            const min =
-                Math.min(
-                    a.value,
-                    b.value
-                );
-
-            const max =
-                Math.max(
-                    a.value,
-                    b.value
-                );
-
-            const difference =
-                max-min;
-
-            /*
-               Strict enough to avoid
-               unrelated table numbers.
-            */
-
-            if(
-                difference > 0 &&
-                difference <
-                Math.max(
-                    20,
-                    Math.abs(min)*0.5
-                )
-            ){
-
-                return {
-                    type:"limits",
-                    min:min,
-                    max:max,
-                    firstWord:a.word,
-                    secondWord:b.word
-                };
-
-            }
+            return bytes + " bytes";
 
         }
+
+
+        if(bytes < 1024 * 1024){
+
+            return (
+                bytes / 1024
+            ).toFixed(1) + " KB";
+
+        }
+
+
+        return (
+            bytes /
+            (1024 * 1024)
+        ).toFixed(1) + " MB";
 
     }
 
-    return null;
+});
 
-}
+</script>
 
-
-/* =========================================================
-   CHECK BLUE WORD
-========================================================= */
-
-function checkBlueWord(
-    blueWord,
-    rows
-){
-
-    const bc =
-        wordCenter(blueWord);
-
-    let best = null;
-
-    let bestScore =
-        Infinity;
-
-    for(const row of rows){
-
-        const vertical =
-            Math.abs(
-                row.cy-bc.y
-            );
-
-        if(vertical > 75){
-            continue;
-        }
-
-        const info =
-            findToleranceInfo(row);
-
-        if(!info){
-            continue;
-        }
-
-        const referenceWords = [];
-
-        if(info.firstWord){
-            referenceWords.push(
-                info.firstWord
-            );
-        }
-
-        if(info.secondWord){
-            referenceWords.push(
-                info.secondWord
-            );
-        }
-
-        let horizontal =
-            Infinity;
-
-        for(
-            const ref of referenceWords
-        ){
-
-            const rc =
-                wordCenter(ref);
-
-            horizontal =
-                Math.min(
-                    horizontal,
-                    Math.abs(
-                        rc.x-bc.x
-                    )
-                );
-
-        }
-
-        if(horizontal > 800){
-            continue;
-        }
-
-        const score =
-            vertical*5 +
-            horizontal;
-
-        if(score < bestScore){
-
-            bestScore = score;
-
-            best = info;
-
-        }
-
-    }
-
-    if(!best){
-        return null;
-    }
-
-    const measured =
-        getNumber(blueWord);
-
-    if(measured === null){
-        return null;
-    }
-
-
-    /*
-       NOMINAL ± TOLERANCE
-    */
-
-    if(
-        best.type ===
-        "tolerance"
-    ){
-
-        const difference =
-            Math.abs(
-                measured -
-                best.nominal
-            );
-
-        if(
-            difference >
-            best.tolerance
-        ){
-
-            return {
-                wrong:true,
-                measured:measured,
-                expected:
-                    best.nominal +
-                    " ± " +
-                    best.tolerance
-            };
-
-        }
-
-    }
-
-
-    /*
-       MIN / MAX
-    */
-
-    if(
-        best.type ===
-        "limits"
-    ){
-
-        if(
-            measured < best.min ||
-            measured > best.max
-        ){
-
-            return {
-                wrong:true,
-                measured:measured,
-                expected:
-                    best.min +
-                    " - " +
-                    best.max
-            };
-
-        }
-
-    }
-
-    return {
-        wrong:false
-    };
-
-}
-
-
-/* =========================================================
-   RED CIRCLE
-========================================================= */
-
-function drawRedCircle(
-    canvas,
-    word
-){
-
-    if(!word || !word.bbox){
-        return;
-    }
-
-    const ctx =
-        canvas.getContext("2d");
-
-    const x0 =
-        word.bbox.x0;
-
-    const y0 =
-        word.bbox.y0;
-
-    const x1 =
-        word.bbox.x1;
-
-    const y1 =
-        word.bbox.y1;
-
-    const cx =
-        (x0+x1)/2;
-
-    const cy =
-        (y0+y1)/2;
-
-    const rx =
-        Math.max(
-            28,
-            (x1-x0)/2 + 20
-        );
-
-    const ry =
-        Math.max(
-            22,
-            (y1-y0)/2 + 15
-        );
-
-    ctx.save();
-
-    ctx.strokeStyle =
-        "red";
-
-    ctx.lineWidth =
-        Math.max(
-            5,
-            canvas.width/700
-        );
-
-    ctx.beginPath();
-
-    ctx.ellipse(
-        cx,
-        cy,
-        rx,
-        ry,
-        0,
-        0,
-        Math.PI*2
-    );
-
-    ctx.stroke();
-
-    ctx.restore();
-
-}
-
-
-/* =========================================================
-   OCR PAGE
-========================================================= */
-
-async function inspectPage(
-    canvas,
-    fileName,
-    pageNumber
-){
-
-    setStatus(
-        "Reading " +
-        fileName +
-        " - Page " +
-        pageNumber
-    );
-
-
-    /*
-       PRINTED TEXT OCR
-    */
-
-    const fullOCR =
-        await Tesseract.recognize(
-            canvas,
-            "eng",
-            {
-                logger:m=>{
-
-                    if(
-                        m.status ===
-                        "recognizing text"
-                    ){
-
-                        const p =
-                            Math.round(
-                                (m.progress || 0)*100
-                            );
-
-                        setStatus(
-                            "Reading " +
-                            fileName +
-                            " - Page " +
-                            pageNumber +
-                            "\nOCR " +
-                            p +
-                            "%"
-                        );
-
-                    }
-
-                }
-            }
-        );
-
-
-    const printedWords =
-        fullOCR.data.words || [];
-
-
-    /*
-       BLUE MASK
-    */
-
-    setStatus(
-        "Finding blue handwritten values..."
-    );
-
-    const mask =
-        createBlueMask(canvas);
-
-
-    /*
-       BLUE OCR
-    */
-
-    const blueOCR =
-        await Tesseract.recognize(
-            mask,
-            "eng",
-            {
-                tessedit_pageseg_mode:11
-            }
-        );
-
-
-    const blueWords =
-        blueOCR.data.words || [];
-
-
-    const blueNumbers =
-        blueWords.filter(
-            word=>{
-
-                if(
-                    !isNumericWord(word)
-                ){
-                    return false;
-                }
-
-                if(
-                    word.confidence !== undefined &&
-                    word.confidence < 25
-                ){
-                    return false;
-                }
-
-                return true;
-
-            }
-        );
-
-
-    if(
-        blueNumbers.length === 0
-    ){
-
-        return {
-            problem:false
-        };
-
-    }
-
-
-    /*
-       PRINTED ROWS
-    */
-
-    const rows =
-        makeRows(
-            printedWords
-        );
-
-
-    const problems = [];
-
-
-    /*
-       CHECK BLUE VALUES
-    */
-
-    for(
-        const blueWord of blueNumbers
-    ){
-
-        const check =
-            checkBlueWord(
-                blueWord,
-                rows
-            );
-
-        if(
-            check &&
-            check.wrong
-        ){
-
-            problems.push({
-
-               
+</body>
+</html>
