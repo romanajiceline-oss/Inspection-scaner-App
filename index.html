@@ -6,7 +6,7 @@
 <meta charset="UTF-8">
 
 <meta name="viewport"
-      content="width=device-width, initial-scale=1.0">
+content="width=device-width, initial-scale=1.0">
 
 <title>GTN Inspection Report Scanner</title>
 
@@ -20,18 +20,19 @@
 
 body{
     margin:0;
-    padding:15px;
+    padding:20px;
     background:#f2f4f7;
     font-family:Arial,sans-serif;
+    color:#222;
 }
 
 .container{
-    max-width:900px;
+    max-width:700px;
     margin:auto;
     background:white;
-    padding:18px;
+    padding:20px;
     border-radius:12px;
-    box-shadow:0 2px 10px rgba(0,0,0,.10);
+    box-shadow:0 2px 10px rgba(0,0,0,0.1);
 }
 
 h2{
@@ -39,11 +40,12 @@ h2{
     margin-top:0;
 }
 
-input{
+input[type="file"]{
     width:100%;
     padding:12px;
     border:1px solid #ccc;
     border-radius:8px;
+    background:#fafafa;
 }
 
 button{
@@ -54,6 +56,7 @@ button{
     border-radius:8px;
     font-size:16px;
     font-weight:bold;
+    cursor:pointer;
 }
 
 #scanBtn{
@@ -67,42 +70,27 @@ button{
 }
 
 button:disabled{
-    opacity:.5;
+    opacity:0.5;
 }
 
 #status{
-    margin-top:15px;
+    margin-top:18px;
     padding:12px;
-    background:#eee;
+    background:#f1f1f1;
     border-radius:8px;
     text-align:center;
     font-weight:bold;
 }
 
-.resultPage{
-    margin-top:20px;
-    border:3px solid red;
-    border-radius:10px;
-    padding:10px;
-}
-
-.resultPage h3{
-    color:red;
-    margin:5px 0 12px;
-}
-
-.resultPage img{
-    width:100%;
-    display:block;
-}
-
-.noError{
-    margin-top:20px;
-    padding:18px;
-    background:#e8f5e9;
+#result{
+    margin-top:15px;
+    padding:15px;
+    background:#fafafa;
+    border:1px solid #ddd;
     border-radius:8px;
-    text-align:center;
-    font-weight:bold;
+    white-space:pre-wrap;
+    word-break:break-word;
+    min-height:100px;
 }
 
 </style>
@@ -116,10 +104,9 @@ button:disabled{
 <h2>GTN Inspection Report Scanner</h2>
 
 <input
-    type="file"
-    id="fileInput"
-    accept="image/jpeg,image/png,image/jpg"
-    multiple
+type="file"
+id="fileInput"
+accept="image/jpeg,image/png,image/jpg"
 >
 
 <button id="scanBtn">
@@ -134,7 +121,9 @@ CLEAR
 READY
 </div>
 
-<div id="results"></div>
+<div id="result">
+OCR result will appear here.
+</div>
 
 </div>
 
@@ -153,37 +142,146 @@ document.getElementById("clearBtn");
 const statusBox =
 document.getElementById("status");
 
-const results =
-document.getElementById("results");
+const resultBox =
+document.getElementById("result");
 
 
-/* ================================
-   FILE SELECT
-================================ */
+/* FILE SELECT */
 
 fileInput.addEventListener(
 "change",
 function(){
 
-    if(fileInput.files.length){
+    if(fileInput.files.length > 0){
 
         statusBox.innerText =
-        fileInput.files.length +
-        " file(s) selected";
-
-    }else{
-
-        statusBox.innerText =
-        "READY";
+        "FILE SELECTED: " +
+        fileInput.files[0].name;
 
     }
 
 });
 
 
-/* ================================
-   CLEAR
-================================ */
+/* SCAN */
+
+scanBtn.addEventListener(
+"click",
+async function(){
+
+    try{
+
+        const file =
+        fileInput.files[0];
+
+
+        if(!file){
+
+            statusBox.innerText =
+            "PLEASE SELECT AN IMAGE FIRST";
+
+            alert(
+            "Please select JPG or PNG report"
+            );
+
+            return;
+        }
+
+
+        statusBox.innerText =
+        "STARTING OCR...";
+
+
+        resultBox.innerText = "";
+
+
+        scanBtn.disabled = true;
+
+
+        const result =
+        await Tesseract.recognize(
+            file,
+            "eng",
+            {
+                logger:function(info){
+
+                    if(info.status){
+
+                        let message =
+                        info.status;
+
+
+                        if(
+                            info.progress !== undefined
+                        ){
+
+                            message +=
+                            " " +
+                            Math.round(
+                                info.progress * 100
+                            ) +
+                            "%";
+
+                        }
+
+
+                        statusBox.innerText =
+                        message;
+
+                    }
+
+                }
+
+            }
+        );
+
+
+        const text =
+        result.data.text || "";
+
+
+        statusBox.innerText =
+        "SCAN COMPLETE";
+
+
+        if(text.trim() === ""){
+
+            resultBox.innerText =
+            "No text detected in this image.";
+
+        }else{
+
+            resultBox.innerText =
+            text;
+
+        }
+
+
+    }
+    catch(error){
+
+        console.error(error);
+
+
+        statusBox.innerText =
+        "SCAN ERROR";
+
+
+        resultBox.innerText =
+        "OCR could not start.\n\n" +
+        error.message;
+
+    }
+    finally{
+
+        scanBtn.disabled = false;
+
+    }
+
+});
+
+
+/* CLEAR */
 
 clearBtn.addEventListener(
 "click",
@@ -191,36 +289,16 @@ function(){
 
     fileInput.value = "";
 
-    results.innerHTML = "";
+    statusBox.innerText =
+    "READY";
 
-    statusBox.innerText = "READY";
+    resultBox.innerText =
+    "OCR result will appear here.";
 
 });
 
+</script>
 
-/* ================================
-   SCAN
-================================ */
+</body>
 
-scanBtn.addEventListener(
-"click",
-async function(){
-
-    const files =
-    fileInput.files;
-
-    if(!files.length){
-
-        alert(
-        "Please select inspection report"
-        );
-
-        return;
-    }
-
-    scanBtn.disabled = true;
-    clearBtn.disabled = true;
-
-    results.innerHTML = "";
-
-    let error
+</html>
