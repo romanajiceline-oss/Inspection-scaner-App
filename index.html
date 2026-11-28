@@ -6,8 +6,6 @@
 
 <title>GTN Inspection Report Scanner</title>
 
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-
 <style>
 *{
     box-sizing:border-box;
@@ -18,35 +16,31 @@ body{
     padding:15px;
     background:#f2f4f7;
     font-family:Arial,sans-serif;
-    color:#222;
 }
 
 .container{
-    max-width:700px;
+    max-width:900px;
     margin:auto;
     background:white;
     padding:20px;
     border-radius:12px;
-    box-shadow:0 2px 10px rgba(0,0,0,0.10);
+    box-shadow:0 2px 10px rgba(0,0,0,.1);
 }
 
 h2{
     text-align:center;
-    margin-top:0;
 }
 
-input[type="file"]{
+input{
     width:100%;
     padding:12px;
-    border:1px solid #ccc;
-    border-radius:8px;
-    background:#fafafa;
+    margin-bottom:10px;
 }
 
 button{
     width:100%;
     padding:14px;
-    margin-top:12px;
+    margin-top:10px;
     border:0;
     border-radius:8px;
     font-size:16px;
@@ -63,16 +57,12 @@ button{
     color:white;
 }
 
-button:disabled{
-    opacity:0.5;
-}
-
 #status{
-    margin-top:18px;
+    margin-top:15px;
     padding:12px;
-    background:#f1f1f1;
-    border-radius:8px;
     text-align:center;
+    background:#eee;
+    border-radius:8px;
     font-weight:bold;
 }
 
@@ -81,11 +71,11 @@ button:disabled{
     text-align:center;
 }
 
-#result img{
+canvas{
     max-width:100%;
     height:auto;
+    border:1px solid #ccc;
     border-radius:8px;
-    border:1px solid #ddd;
 }
 </style>
 </head>
@@ -94,37 +84,47 @@ button:disabled{
 
 <div class="container">
 
-    <h2>GTN Inspection Report Scanner</h2>
+<h2>GTN Inspection Report Scanner</h2>
 
-    <input
-        type="file"
-        id="fileInput"
-        accept="image/jpeg,image/png,image/jpg"
-    >
+<input
+    type="file"
+    id="fileInput"
+    accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+>
 
-    <button id="scanBtn">
-        SCAN REPORTS
-    </button>
+<button id="scanBtn">
+SCAN REPORTS
+</button>
 
-    <button id="clearBtn">
-        CLEAR
-    </button>
+<button id="clearBtn">
+CLEAR
+</button>
 
-    <div id="status">
-        READY
-    </div>
+<div id="status">
+READY
+</div>
 
-    <div id="result"></div>
+<div id="result"></div>
 
 </div>
 
+
 <script>
 
-const fileInput = document.getElementById("fileInput");
-const scanBtn = document.getElementById("scanBtn");
-const clearBtn = document.getElementById("clearBtn");
-const statusBox = document.getElementById("status");
-const resultBox = document.getElementById("result");
+const fileInput =
+document.getElementById("fileInput");
+
+const scanBtn =
+document.getElementById("scanBtn");
+
+const clearBtn =
+document.getElementById("clearBtn");
+
+const statusBox =
+document.getElementById("status");
+
+const resultBox =
+document.getElementById("result");
 
 
 /* FILE SELECT */
@@ -133,10 +133,9 @@ fileInput.addEventListener("change", function(){
 
     if(fileInput.files.length > 0){
 
-        const file = fileInput.files[0];
-
         statusBox.innerText =
-            "FILE SELECTED: " + file.name;
+        "FILE SELECTED: " +
+        fileInput.files[0].name;
 
     }
 
@@ -145,123 +144,293 @@ fileInput.addEventListener("change", function(){
 
 /* SCAN */
 
-scanBtn.addEventListener("click", async function(){
+scanBtn.addEventListener("click", function(){
 
     const file = fileInput.files[0];
 
     if(!file){
 
         statusBox.innerText =
-            "PLEASE SELECT JPEG OR PNG REPORT";
-
-        alert("Please select JPEG or PNG report");
+        "PLEASE SELECT JPEG OR PNG REPORT";
 
         return;
     }
 
-
-    try{
-
-        scanBtn.disabled = true;
-
-        resultBox.innerHTML = "";
-
-        statusBox.innerText =
-            "STARTING SCAN...";
-
-
-        /* OCR RUNS IN BACKGROUND */
-
-        await Tesseract.recognize(
-            file,
-            "eng",
-            {
-                logger: function(info){
-
-                    if(info.status){
-
-                        let message = info.status;
-
-                        if(info.progress !== undefined){
-
-                            message +=
-                                " " +
-                                Math.round(
-                                    info.progress * 100
-                                ) +
-                                "%";
-                        }
-
-                        statusBox.innerText =
-                            message;
-                    }
-
-                }
-            }
-        );
-
-
-        /*
-        OCR COMPLETE
-
-        Raw OCR TEXT is NOT displayed.
-        */
-
-        statusBox.innerText =
-            "SCAN COMPLETE";
-
-
-        /* SHOW ORIGINAL REPORT PHOTO */
-
-        const imageURL =
-            URL.createObjectURL(file);
-
-        const image =
-            document.createElement("img");
-
-        image.src = imageURL;
-
-        image.alt =
-            "Inspection Report";
-
-        resultBox.appendChild(image);
-
-
-    }
-    catch(error){
-
-        console.error(error);
-
-        statusBox.innerText =
-            "SCAN ERROR";
-
-        resultBox.innerText =
-            "Unable to scan this image.";
-
-    }
-    finally{
-
-        scanBtn.disabled = false;
-
-    }
-
-});
-
-
-/* CLEAR */
-
-clearBtn.addEventListener("click", function(){
-
-    fileInput.value = "";
+    scanBtn.disabled = true;
 
     statusBox.innerText =
-        "READY";
+    "ANALYSING BLUE INK...";
 
     resultBox.innerHTML = "";
 
-});
 
-</script>
+    const img = new Image();
 
-</body>
-</html>
+    img.onload = function(){
+
+        try{
+
+            const canvas =
+            document.createElement("canvas");
+
+            const ctx =
+            canvas.getContext("2d");
+
+            canvas.width =
+            img.naturalWidth;
+
+            canvas.height =
+            img.naturalHeight;
+
+            ctx.drawImage(
+                img,
+                0,
+                0
+            );
+
+
+            const imageData =
+            ctx.getImageData(
+                0,
+                0,
+                canvas.width,
+                canvas.height
+            );
+
+            const data =
+            imageData.data;
+
+
+            /*
+            BLUE INK DETECTION
+
+            We look for pixels where:
+            Blue is clearly stronger than
+            red and green.
+            */
+
+            const visited =
+            new Uint8Array(
+                canvas.width *
+                canvas.height
+            );
+
+
+            const regions = [];
+
+
+            function isBlue(x,y){
+
+                const index =
+                (y * canvas.width + x) * 4;
+
+                const r = data[index];
+                const g = data[index + 1];
+                const b = data[index + 2];
+
+                return (
+                    b > 90 &&
+                    b > r * 1.20 &&
+                    b > g * 1.08 &&
+                    (b - r) > 25
+                );
+            }
+
+
+            /*
+            Find blue areas using
+            small block sampling.
+            */
+
+            const step = 5;
+
+
+            for(
+                let y = 0;
+                y < canvas.height;
+                y += step
+            ){
+
+                for(
+                    let x = 0;
+                    x < canvas.width;
+                    x += step
+                ){
+
+                    if(isBlue(x,y)){
+
+                        let minX = x;
+                        let maxX = x;
+
+                        let minY = y;
+                        let maxY = y;
+
+                        let count = 0;
+
+
+                        /*
+                        Search around this
+                        blue area.
+                        */
+
+                        for(
+                            let yy = Math.max(0,y-20);
+                            yy < Math.min(
+                                canvas.height,
+                                y+21
+                            );
+                            yy += step
+                        ){
+
+                            for(
+                                let xx = Math.max(0,x-40);
+                                xx < Math.min(
+                                    canvas.width,
+                                    x+41
+                                );
+                                xx += step
+                            ){
+
+                                if(isBlue(xx,yy)){
+
+                                    minX =
+                                    Math.min(
+                                        minX,
+                                        xx
+                                    );
+
+                                    maxX =
+                                    Math.max(
+                                        maxX,
+                                        xx
+                                    );
+
+                                    minY =
+                                    Math.min(
+                                        minY,
+                                        yy
+                                    );
+
+                                    maxY =
+                                    Math.max(
+                                        maxY,
+                                        yy
+                                    );
+
+                                    count++;
+                                }
+
+                            }
+
+                        }
+
+
+                        /*
+                        Ignore tiny blue noise.
+                        */
+
+                        const width =
+                        maxX - minX;
+
+                        const height =
+                        maxY - minY;
+
+                        if(
+                            count >= 3 &&
+                            width >= 5 &&
+                            height >= 3
+                        ){
+
+                            regions.push({
+                                x:minX,
+                                y:minY,
+                                width:width,
+                                height:height,
+                                count:count
+                            });
+
+                        }
+
+                    }
+
+                }
+
+            }
+
+
+            /*
+            Merge nearby blue regions.
+            */
+
+            const merged = [];
+
+
+            regions.forEach(function(r){
+
+                let found = false;
+
+
+                for(
+                    let i=0;
+                    i<merged.length;
+                    i++
+                ){
+
+                    const m =
+                    merged[i];
+
+
+                    const closeX =
+                    r.x <
+                    m.x + m.width + 25 &&
+                    r.x + r.width >
+                    m.x - 25;
+
+
+                    const closeY =
+                    r.y <
+                    m.y + m.height + 25 &&
+                    r.y + r.height >
+                    m.y - 25;
+
+
+                    if(closeX && closeY){
+
+                        const newMinX =
+                        Math.min(
+                            m.x,
+                            r.x
+                        );
+
+                        const newMinY =
+                        Math.min(
+                            m.y,
+                            r.y
+                        );
+
+                        const newMaxX =
+                        Math.max(
+                            m.x + m.width,
+                            r.x + r.width
+                        );
+
+                        const newMaxY =
+                        Math.max(
+                            m.y + m.height,
+                            r.y + r.height
+                        );
+
+
+                        m.x =
+                        newMinX;
+
+                        m.y =
+                        newMinY;
+
+                        m.width =
+                        newMaxX - newMinX;
+
+                        m.height =
+                        newMaxY - newMinY;
+
+                        found =
