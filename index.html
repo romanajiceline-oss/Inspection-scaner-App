@@ -6,6 +6,8 @@
 
 <title>GTN Inspection Report Scanner</title>
 
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
 <style>
 *{
     box-sizing:border-box;
@@ -82,6 +84,18 @@ canvas{
     border:1px solid #ccc;
     border-radius:8px;
 }
+
+#ocrResults{
+    margin-top:15px;
+}
+
+.ocrRow{
+    padding:10px;
+    margin-top:6px;
+    background:#f1f3f5;
+    border-radius:6px;
+    font-size:16px;
+}
 </style>
 </head>
 
@@ -111,6 +125,8 @@ canvas{
 
 <div id="result"></div>
 
+<div id="ocrResults"></div>
+
 </div>
 
 <script>
@@ -129,6 +145,9 @@ const statusBox =
 
 const resultBox =
     document.getElementById("result");
+
+const ocrResults =
+    document.getElementById("ocrResults");
 
 
 /* =========================
@@ -565,7 +584,6 @@ function cleanRegions(regions,img){
         const area=
             r.w*r.h;
 
-
         const imageArea=
             img.width*img.height;
 
@@ -644,6 +662,427 @@ function drawResult(img,regions){
             Math.max(
                 7,
                 Math.min(
+                    20,
+                    Math.max(
+                        r.w,
+                        r.h
+                    )*0.25
+                )
+            );
+
+
+        const x=
+            r.x-pad;
+
+        const y=
+            r.y-pad;
+
+        const w=
+            r.w+pad*2;
+
+        const h=
+            r.h+pad*2;
+
+
+        const cx=
+            x+w/2;
+
+        const cy=
+            y+h/2;
+
+
+        ctx.beginPath();
+
+        ctx.ellipse(
+            cx,
+            cy,
+            Math.max(w/2,12),
+            Math.max(h/2,10),
+            0,
+            0,
+            Math.PI*2
+        );
+
+        ctx.stroke();
+
+
+        ctx.fillStyle="red";
+
+        ctx.font=
+            "bold "+
+            Math.max(
+                18,
+                canvas.width/45
+            )+
+            "px Arial";
+
+        ctx.textAlign="center";
+
+        ctx.textBaseline="middle";
+
+
+        ctx.fillText(
+            String(index+1),
+            cx,
+            y-12
+        );
+
+    });
+
+
+    resultBox.innerHTML="";
+
+    resultBox.appendChild(canvas);
+
+}
+
+
+/* =========================
+   OCR ONE BLUE AREA
+========================= */
+
+async function readBlueArea(img,r){
+
+    const pad=12;
+
+    const sx=
+        Math.max(
+            0,
+            Math.floor(r.x-pad)
+        );
+
+    const sy=
+        Math.max(
+            0,
+            Math.floor(r.y-pad)
+        );
+
+    const sw=
+        Math.min(
+            img.width-sx,
+            Math.ceil(r.w+pad*2)
+        );
+
+    const sh=
+        Math.min(
+            img.height-sy,
+            Math.ceil(r.h+pad*2)
+        );
+
+
+    const canvas=
+        document.createElement("canvas");
+
+    canvas.width=
+        Math.max(
+            80,
+            sw*3
+        );
+
+    canvas.height=
+        Math.max(
+            50,
+            sh*3
+        );
+
+
+    const ctx=
+        canvas.getContext("2d");
+
+    ctx.fillStyle="white";
+
+    ctx.fillRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+
+    ctx.drawImage(
+        img,
+        sx,
+        sy,
+        sw,
+        sh,
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+
+    const result=
+        await Tesseract.recognize(
+            canvas,
+            "eng",
+            {
+                logger:function(m){
+
+                    if(
+                        m.status==="recognizing text"
+                    ){
+
+                        statusBox.innerText=
+                            "OCR "+
+                            Math.round(
+                                m.progress*100
+                            )+
+                            "%";
+
+                    }
+
+                }
+            }
+        );
+
+
+    let text=
+        result.data.text
+        .replace(/\s+/g," ")
+        .trim();
+
+
+    return text || "(not read)";
+
+}
+
+
+/* =========================
+   OCR ALL BLUE AREAS
+========================= */
+
+async function readAllBlueAreas(img,regions){
+
+    ocrResults.innerHTML="";
+
+    statusBox.innerText=
+        "READING BLUE VALUES...";
+
+
+    for(
+        let i=0;
+        i<regions.length;
+        i++
+    ){
+
+        statusBox.innerText=
+            "READING VALUE "+
+            (i+1)+
+            " / "+
+            regions.length;
+
+
+        let value="";
+
+
+        try{
+
+            value=
+                await readBlueArea(
+                    img,
+                    regions[i]
+                );
+
+        }catch(error){
+
+            console.error(error);
+
+            value="(OCR ERROR)";
+
+        }
+
+
+        const row=
+            document.createElement("div");
+
+        row.className="ocrRow";
+
+        row.innerHTML=
+            "<b>"+
+            (i+1)+
+            ".</b> "+
+            value;
+
+
+        ocrResults.appendChild(row);
+
+    }
+
+}
+
+
+/* =========================
+   FILE SELECT
+========================= */
+
+fileInput.addEventListener(
+    "change",
+    function(){
+
+        if(fileInput.files.length>0){
+
+            statusBox.innerText=
+                "FILE SELECTED: "+
+                fileInput.files[0].name;
+
+        }
+
+    }
+);
+
+
+/* =========================
+   SCAN
+========================= */
+
+scanBtn.addEventListener(
+    "click",
+    async function(){
+
+        const file=
+            fileInput.files[0];
+
+
+        if(!file){
+
+            alert(
+                "Please select JPG or PNG report"
+            );
+
+            statusBox.innerText=
+                "PLEASE SELECT REPORT";
+
+            return;
+
+        }
+
+
+        try{
+
+            scanBtn.disabled=true;
+
+            resultBox.innerHTML="";
+
+            ocrResults.innerHTML="";
+
+
+            statusBox.innerText=
+                "LOADING REPORT...";
+
+
+            const img=
+                await loadImage(file);
+
+
+            statusBox.innerText=
+                "FINDING BLUE VALUES...";
+
+
+            let regions=
+                findBlueComponents(img);
+
+
+            statusBox.innerText=
+                "SEPARATING BLUE VALUES...";
+
+
+            regions=
+                mergeCloseRegions(regions);
+
+
+            regions=
+                cleanRegions(
+                    regions,
+                    img
+                );
+
+
+            regions.sort(
+                function(a,b){
+
+                    if(
+                        Math.abs(
+                            a.y-b.y
+                        )<20
+                    ){
+
+                        return a.x-b.x;
+
+                    }
+
+                    return a.y-b.y;
+
+                }
+            );
+
+
+            statusBox.innerText=
+                "DRAWING RED CIRCLES...";
+
+
+            drawResult(
+                img,
+                regions
+            );
+
+
+            statusBox.innerText=
+                "STARTING OCR...";
+
+
+            await readAllBlueAreas(
+                img,
+                regions
+            );
+
+
+            statusBox.innerText=
+                "SCAN COMPLETE - "+
+                regions.length+
+                " BLUE AREA(S) FOUND";
+
+
+        }catch(error){
+
+            console.error(error);
+
+            statusBox.innerText=
+                "SCAN ERROR";
+
+        }finally{
+
+            scanBtn.disabled=false;
+
+        }
+
+    }
+);
+
+
+/* =========================
+   CLEAR
+========================= */
+
+clearBtn.addEventListener(
+    "click",
+    function(){
+
+        fileInput.value="";
+
+        resultBox.innerHTML="";
+
+        ocrResults.innerHTML="";
+
+        statusBox.innerText="READY";
+
+    }
+);
+
+</script>
+
+</body>
+</html>    Math.min(
                     20,
                     Math.max(
                         r.w,
