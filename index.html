@@ -8,347 +8,226 @@
 
 <style>
 *{
-    box-sizing:border-box;
+  box-sizing:border-box;
 }
 
 body{
-    margin:0;
-    font-family:Arial,sans-serif;
-    background:#f2f4f7;
-    color:#222;
-}
-
-header{
-    background:#0b5ed7;
-    color:white;
-    padding:18px 15px;
-    text-align:center;
-}
-
-header h1{
-    margin:0;
-    font-size:22px;
-}
-
-header p{
-    margin:6px 0 0;
-    font-size:13px;
+  margin:0;
+  padding:15px;
+  font-family:Arial,sans-serif;
+  background:#f2f4f7;
+  color:#222;
 }
 
 .container{
-    max-width:900px;
-    margin:auto;
-    padding:15px;
+  max-width:900px;
+  margin:auto;
+}
+
+h1{
+  text-align:center;
+  font-size:24px;
+  margin:10px 0 5px;
+}
+
+.subtitle{
+  text-align:center;
+  color:#666;
+  margin-bottom:18px;
 }
 
 .card{
-    background:white;
-    border-radius:12px;
-    padding:15px;
-    margin-bottom:15px;
-    box-shadow:0 2px 8px rgba(0,0,0,0.08);
+  background:white;
+  border-radius:14px;
+  padding:16px;
+  margin-bottom:15px;
+  box-shadow:0 2px 8px rgba(0,0,0,.08);
 }
 
-input[type="file"]{
-    width:100%;
-    padding:12px;
-    border:1px solid #ccc;
-    border-radius:8px;
-    background:white;
+input[type=file]{
+  width:100%;
+  padding:12px;
+  border:2px dashed #aaa;
+  border-radius:10px;
+  background:#fafafa;
 }
 
 button{
-    border:none;
-    border-radius:8px;
-    padding:12px 16px;
-    font-size:15px;
-    cursor:pointer;
-    margin-top:10px;
+  width:100%;
+  padding:14px;
+  margin-top:10px;
+  border:0;
+  border-radius:10px;
+  font-size:16px;
+  font-weight:bold;
+  cursor:pointer;
 }
 
-.scan-btn{
-    background:#198754;
-    color:white;
-    width:100%;
+.scan{
+  background:#111;
+  color:white;
 }
 
-.clear-btn{
-    background:#dc3545;
-    color:white;
-    width:100%;
+.clear{
+  background:#ddd;
+  color:#222;
 }
 
-.file-list{
-    margin-top:12px;
-    font-size:14px;
-}
-
-.file-item{
-    padding:8px;
-    border-bottom:1px solid #eee;
-}
-
-.report-card{
-    border:2px solid #ddd;
-    border-radius:12px;
-    margin-bottom:18px;
-    overflow:hidden;
-    background:white;
-}
-
-.report-header{
-    padding:14px;
-    background:#f8f9fa;
-    border-bottom:1px solid #ddd;
-}
-
-.report-header h3{
-    margin:0 0 6px;
-    font-size:17px;
-}
-
-.report-status{
-    font-weight:bold;
-    font-size:18px;
-}
-
-.status-ok{
-    color:#198754;
-}
-
-.status-fail{
-    color:#dc3545;
-}
-
-.info-grid{
-    display:grid;
-    grid-template-columns:1fr 1fr;
-    gap:10px;
-    padding:14px;
-}
-
-.info-box{
-    background:#f8f9fa;
-    padding:10px;
-    border-radius:8px;
-}
-
-.info-title{
-    font-size:12px;
-    color:#666;
-}
-
-.info-value{
-    font-weight:bold;
-    margin-top:4px;
-    word-break:break-word;
-}
-
-.summary{
-    display:grid;
-    grid-template-columns:repeat(3,1fr);
-    gap:8px;
-    padding:0 14px 14px;
-}
-
-.summary-box{
-    text-align:center;
-    padding:10px;
-    border-radius:8px;
-    background:#f1f3f5;
-}
-
-.summary-number{
-    font-size:20px;
-    font-weight:bold;
-}
-
-.summary-label{
-    font-size:12px;
-    color:#666;
-}
-
-.dimension-section{
-    padding:14px;
-}
-
-.dimension-section h4{
-    margin:0 0 10px;
-}
-
-.table-wrapper{
-    overflow-x:auto;
-}
-
-table{
-    width:100%;
-    border-collapse:collapse;
-    min-width:650px;
-}
-
-th,td{
-    border:1px solid #ddd;
-    padding:9px;
-    text-align:center;
-    font-size:13px;
-}
-
-th{
-    background:#e9ecef;
-}
-
-.pass{
-    color:#198754;
-    font-weight:bold;
-}
-
-.fail{
-    color:#dc3545;
-    font-weight:bold;
-}
-
-.failed-box{
-    margin:14px;
-    padding:12px;
-    border-radius:8px;
-    background:#fff3cd;
-    border:1px solid #ffe69c;
-}
-
-.failed-box h4{
-    margin-top:0;
-    color:#856404;
-}
-
-.failed-item{
-    padding:6px 0;
-    border-bottom:1px solid #f0dfaa;
-    font-size:14px;
-}
-
-.raw-text{
-    margin:14px;
-}
-
-.raw-text textarea{
-    width:100%;
-    min-height:180px;
-    padding:10px;
-    border:1px solid #ccc;
-    border-radius:8px;
-    resize:vertical;
-    font-family:monospace;
-    font-size:12px;
+.progressBox{
+  display:none;
+  margin-top:15px;
 }
 
 .progress{
-    display:none;
-    background:#e9ecef;
-    border-radius:8px;
-    margin-top:12px;
-    overflow:hidden;
+  width:100%;
+  height:14px;
+  background:#ddd;
+  border-radius:20px;
+  overflow:hidden;
 }
 
-.progress-bar{
-    width:0%;
-    background:#0d6efd;
-    color:white;
-    text-align:center;
-    padding:7px;
-    font-size:12px;
-    transition:width .2s;
+.progressBar{
+  width:0%;
+  height:100%;
+  background:#222;
+  transition:.2s;
 }
 
-.empty{
-    text-align:center;
-    color:#777;
-    padding:20px;
+.status{
+  margin-top:8px;
+  font-size:14px;
+  text-align:center;
 }
 
-.ocr-info{
-    margin-top:10px;
-    padding:10px;
-    background:#e7f1ff;
-    border-radius:8px;
-    font-size:13px;
-    color:#084298;
+.report{
+  margin-top:18px;
+  border:2px solid #ddd;
+  border-radius:12px;
+  overflow:hidden;
+  background:#fff;
 }
 
-@media(max-width:600px){
+.report.failed{
+  border-color:#d00000;
+}
 
-    .info-grid{
-        grid-template-columns:1fr;
-    }
+.reportHeader{
+  padding:12px;
+  background:#f5f5f5;
+  font-weight:bold;
+}
 
-    .summary{
-        grid-template-columns:1fr 1fr 1fr;
-    }
+.failedTitle{
+  color:#d00000;
+  font-size:19px;
+}
 
-    header h1{
-        font-size:20px;
-    }
+.pageImage{
+  width:100%;
+  display:block;
+  background:white;
+}
 
-    th,td{
-        font-size:12px;
-    }
+.info{
+  padding:12px;
+  line-height:1.7;
+}
+
+.badge{
+  display:inline-block;
+  padding:6px 10px;
+  border-radius:20px;
+  font-weight:bold;
+  margin-bottom:8px;
+}
+
+.badgeFail{
+  background:#ffd6d6;
+  color:#b00000;
+}
+
+.dimension{
+  margin:10px 0;
+  padding:10px;
+  border-radius:8px;
+  background:#fff0f0;
+  border-left:5px solid #d00000;
+}
+
+.noFail{
+  text-align:center;
+  padding:20px;
+  color:#555;
+}
+
+.summary{
+  font-size:18px;
+  font-weight:bold;
+}
+
+.small{
+  font-size:13px;
+  color:#666;
+}
+
+.error{
+  color:#b00000;
+  background:#ffe5e5;
+  padding:10px;
+  border-radius:8px;
+  margin-top:10px;
+}
+
+.hidden{
+  display:none;
 }
 </style>
 </head>
 
 <body>
 
-<header>
-    <h1>Inspection Report Scanner</h1>
-    <p>PDF / Scanned PDF / JPG / PNG</p>
-</header>
-
 <div class="container">
 
-    <div class="card">
+  <h1>Inspection Report Scanner</h1>
 
-        <h3>Select Inspection Reports</h3>
+  <div class="subtitle">
+    Find failed inspection sheets and highlight failed dimensions
+  </div>
 
-        <input
-            type="file"
-            id="fileInput"
-            accept=".pdf,.jpg,.jpeg,.png"
-            multiple
-        >
+  <div class="card">
 
-        <div id="fileList" class="file-list"></div>
+    <input
+      id="fileInput"
+      type="file"
+      multiple
+      accept=".pdf,.jpg,.jpeg,.png"
+    >
 
-        <button
-            class="scan-btn"
-            onclick="processReports()"
-        >
-            🔍 Scan Reports
-        </button>
+    <button class="scan" onclick="startScan()">
+      SCAN REPORTS
+    </button>
 
-        <button
-            class="clear-btn"
-            onclick="clearAll()"
-        >
-            🗑 Clear
-        </button>
+    <button class="clear" onclick="clearAll()">
+      CLEAR
+    </button>
 
-        <div id="progress" class="progress">
+    <div id="progressBox" class="progressBox">
 
-            <div
-                id="progressBar"
-                class="progress-bar"
-            >
-                0%
-            </div>
+      <div class="progress">
+        <div id="progressBar" class="progressBar"></div>
+      </div>
 
-        </div>
-
-        <div class="ocr-info">
-            💡 Scanned PDF-களும் OCR மூலம் படிக்கப்படும்.
-        </div>
+      <div id="status" class="status">
+        Starting...
+      </div>
 
     </div>
 
-    <div id="results"></div>
+  </div>
+
+  <div id="summary"></div>
+
+  <div id="results"></div>
 
 </div>
 
@@ -357,1070 +236,980 @@ th{
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
 
+<!-- PDF.js -->
 <script type="module">
 
 import * as pdfjsLib from
-"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs";
-
+"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc =
-"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs";
+"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs";
 
 
-const fileInput =
-document.getElementById("fileInput");
-
-const fileList =
-document.getElementById("fileList");
-
-const results =
-document.getElementById("results");
-
-const progress =
-document.getElementById("progress");
-
-const progressBar =
-document.getElementById("progressBar");
+const fileInput = document.getElementById("fileInput");
+const results = document.getElementById("results");
+const summary = document.getElementById("summary");
+const progressBox = document.getElementById("progressBox");
+const progressBar = document.getElementById("progressBar");
+const statusBox = document.getElementById("status");
 
 
-fileInput.addEventListener("change",function(){
-
-    fileList.innerHTML="";
-
-    if(this.files.length===0){
-        return;
-    }
-
-    Array.from(this.files).forEach((file,index)=>{
-
-        const div =
-        document.createElement("div");
-
-        div.className="file-item";
-
-        div.innerHTML=
-            (index+1)+
-            ". "+
-            file.name+
-            " ("+
-            formatFileSize(file.size)+
-            ")";
-
-        fileList.appendChild(div);
-
-    });
-
-});
+let totalPages = 0;
+let processedPages = 0;
+let failedPages = 0;
+let failedDimensions = 0;
 
 
-function formatFileSize(bytes){
+/* -----------------------------------------
+   UI
+----------------------------------------- */
 
-    if(bytes<1024){
-        return bytes+" B";
-    }
+function setProgress(percent, text){
 
-    if(bytes<1024*1024){
-        return (bytes/1024).toFixed(1)+" KB";
-    }
+  progressBar.style.width =
+    Math.max(0,Math.min(100,percent)) + "%";
 
-    return (bytes/(1024*1024)).toFixed(1)+" MB";
+  statusBox.textContent = text;
 }
 
 
-function updateProgress(value,text){
+function showProgress(){
 
-    value=Math.max(0,Math.min(100,value));
-
-    progressBar.style.width=value+"%";
-
-    progressBar.textContent=
-        text || Math.round(value)+"%";
+  progressBox.style.display = "block";
+  setProgress(0,"Starting...");
 }
 
 
-window.processReports=async function(){
+/* -----------------------------------------
+   CLEAR
+----------------------------------------- */
 
-    const files=
-    Array.from(fileInput.files);
+window.clearAll = function(){
 
-    if(files.length===0){
+  fileInput.value = "";
 
-        alert(
-            "Please select inspection reports first."
-        );
+  results.innerHTML = "";
 
-        return;
-    }
+  summary.innerHTML = "";
 
-    results.innerHTML="";
+  progressBox.style.display = "none";
 
-    progress.style.display="block";
+  totalPages = 0;
+  processedPages = 0;
+  failedPages = 0;
+  failedDimensions = 0;
+};
 
-    let completed=0;
+
+/* -----------------------------------------
+   START
+----------------------------------------- */
+
+window.startScan = async function(){
+
+  const files = fileInput.files;
+
+  if(!files || files.length === 0){
+
+    alert("Please select PDF or JPG/PNG reports.");
+
+    return;
+  }
+
+  results.innerHTML = "";
+  summary.innerHTML = "";
+
+  totalPages = 0;
+  processedPages = 0;
+  failedPages = 0;
+  failedDimensions = 0;
+
+  showProgress();
+
+  try{
+
+    /*
+      First count pages.
+    */
 
     for(const file of files){
 
+      if(file.type === "application/pdf"){
+
         try{
 
-            const reportData=
-            await processSingleReport(file);
+          const buffer =
+            await file.arrayBuffer();
 
-            displayReport(reportData);
+          const pdf =
+            await pdfjsLib.getDocument({
+              data:buffer
+            }).promise;
 
-        }
-        catch(error){
+          totalPages += pdf.numPages;
 
-            console.error(error);
+        }catch(error){
 
-            displayErrorReport(
-                file.name,
-                error.message ||
-                "Unable to process this report."
-            );
-
+          totalPages++;
         }
 
-        completed++;
+      }else{
 
-        const percent=
-            Math.round(
-                (completed/files.length)*100
-            );
-
-        updateProgress(
-            percent,
-            "Reports "+completed+
-            " / "+files.length
-        );
+        totalPages++;
+      }
     }
 
 
-    setTimeout(()=>{
+    /*
+      Process files
+    */
 
-        progress.style.display="none";
+    for(const file of files){
 
-        updateProgress(0,"0%");
+      if(file.type === "application/pdf"){
 
-    },1200);
+        await processPDF(file);
 
+      }else{
+
+        await processImage(file);
+      }
+    }
+
+
+    /*
+      Final summary
+    */
+
+    summary.innerHTML = `
+      <div class="card">
+        <div class="summary">
+          Scan Completed
+        </div>
+
+        <div class="info">
+          Total sheets scanned: ${totalPages}<br>
+          Failed sheets found: ${failedPages}<br>
+          Failed dimensions found: ${failedDimensions}
+        </div>
+      </div>
+    `;
+
+
+    if(failedPages === 0){
+
+      results.innerHTML = `
+        <div class="card noFail">
+          <h3>✅ All Reports OK</h3>
+          <p>
+            No failed measurement was detected.
+          </p>
+        </div>
+      `;
+    }
+
+    setProgress(
+      100,
+      "Scan completed"
+    );
+
+  }catch(error){
+
+    console.error(error);
+
+    results.innerHTML += `
+      <div class="card">
+        <div class="error">
+          Scan error: ${escapeHTML(error.message || error)}
+        </div>
+      </div>
+    `;
+
+    setProgress(
+      100,
+      "Scan stopped because of an error"
+    );
+  }
 };
 
 
-async function processSingleReport(file){
+/* -----------------------------------------
+   PDF PROCESSING
+----------------------------------------- */
 
-    let text="";
+async function processPDF(file){
 
-
-    if(
-        file.type==="application/pdf" ||
-        file.name.toLowerCase().endsWith(".pdf")
-    ){
-
-        text=
-        await extractPdfTextWithOCR(file);
-
-    }
-    else{
-
-        text=
-        await extractImageText(file);
-
-    }
-
-
-    if(
-        !text ||
-        text.trim().length===0
-    ){
-
-        text=
-        "No readable text found in this report.";
-
-    }
-
-
-    return extractInspectionData(
-        text,
-        file.name
-    );
-}
-
-
-/* =====================================================
-   IMAGE OCR
-===================================================== */
-
-async function extractImageText(file){
-
-    updateProgress(
-        0,
-        "Reading image..."
-    );
-
-
-    const result=
-    await Tesseract.recognize(
-        file,
-        "eng",
-        {
-            logger:function(message){
-
-                if(
-                    message.status===
-                    "recognizing text"
-                ){
-
-                    const value=
-                    Math.round(
-                        (message.progress||0)*100
-                    );
-
-                    updateProgress(
-                        value,
-                        "Image OCR "+value+"%"
-                    );
-                }
-
-            }
-        }
-    );
-
-
-    return result.data.text || "";
-}
-
-
-/* =====================================================
-   PDF TEXT + SCANNED PDF OCR
-===================================================== */
-
-async function extractPdfTextWithOCR(file){
-
-    const arrayBuffer=
+  const buffer =
     await file.arrayBuffer();
 
-
-    const pdf=
+  const pdf =
     await pdfjsLib.getDocument({
-        data:arrayBuffer
+      data:buffer
     }).promise;
 
 
-    let fullText="";
+  for(let pageNumber = 1;
+      pageNumber <= pdf.numPages;
+      pageNumber++){
 
+    const page =
+      await pdf.getPage(pageNumber);
 
-    for(
-        let pageNumber=1;
-        pageNumber<=pdf.numPages;
-        pageNumber++
-    ){
+    setProgress(
+      getProgress(),
+      `Scanning PDF: ${file.name} - Page ${pageNumber}/${pdf.numPages}`
+    );
 
-        const page=
-        await pdf.getPage(pageNumber);
-
-
-        /*
-            First try normal PDF text.
-        */
-
-        const content=
-        await page.getTextContent();
-
-
-        const pageText=
-        content.items
-        .map(item=>item.str)
-        .join(" ")
-        .trim();
-
-
-        /*
-            If normal text exists,
-            use it.
-        */
-
-        if(pageText.length>20){
-
-            fullText+=
-                "\n--- PAGE "+
-                pageNumber+
-                " ---\n"+
-                pageText;
-
-            updateProgress(
-                Math.round(
-                    (pageNumber/pdf.numPages)*100
-                ),
-                "Reading PDF page "+
-                pageNumber+
-                " / "+
-                pdf.numPages
-            );
-
-            continue;
-        }
-
-
-        /*
-            No selectable text.
-            Therefore render PDF page
-            as image and OCR it.
-        */
-
-        updateProgress(
-            Math.round(
-                ((pageNumber-1)/
-                pdf.numPages)*100
-            ),
-            "OCR PDF page "+
-            pageNumber+
-            " / "+
-            pdf.numPages
-        );
-
-
-        const ocrText=
-        await ocrPdfPage(
-            page,
-            pageNumber,
-            pdf.numPages
-        );
-
-
-        fullText+=
-            "\n--- PAGE "+
-            pageNumber+
-            " OCR ---\n"+
-            ocrText;
-    }
-
-
-    return fullText;
-}
-
-
-/* =====================================================
-   RENDER PDF PAGE TO IMAGE + OCR
-===================================================== */
-
-async function ocrPdfPage(
-    page,
-    pageNumber,
-    totalPages
-){
 
     /*
-        Scale 1.8 gives better OCR quality
-        while keeping mobile memory reasonable.
+      Render A4 page to canvas.
     */
 
-    const scale=1.8;
+    const canvas =
+      document.createElement("canvas");
+
+    const context =
+      canvas.getContext("2d");
 
 
-    const viewport=
-    page.getViewport({
+    /*
+      High enough resolution for OCR.
+    */
+
+    const scale = 2.2;
+
+    const viewport =
+      page.getViewport({
         scale:scale
-    });
+      });
 
 
-    const canvas=
-    document.createElement("canvas");
+    canvas.width =
+      Math.floor(viewport.width);
 
-
-    const context=
-    canvas.getContext("2d");
-
-
-    canvas.width=
-    Math.floor(viewport.width);
-
-
-    canvas.height=
-    Math.floor(viewport.height);
+    canvas.height =
+      Math.floor(viewport.height);
 
 
     await page.render({
-        canvasContext:context,
-        viewport:viewport
+      canvasContext:context,
+      viewport:viewport
     }).promise;
 
 
     /*
-        Convert canvas to image.
+      OCR
     */
 
-    const imageData=
-    canvas.toDataURL(
-        "image/png"
-    );
+    const image =
+      canvas.toDataURL("image/png");
+
+
+    const ocr =
+      await runOCR(image);
 
 
     /*
-        OCR the rendered page.
+      Find failed dimensions
     */
 
-    const result=
-    await Tesseract.recognize(
-        imageData,
-        "eng",
-        {
-            logger:function(message){
-
-                if(
-                    message.status===
-                    "recognizing text"
-                ){
-
-                    const ocrProgress=
-                    message.progress||0;
+    const failures =
+      findFailedDimensions(
+        ocr.data
+      );
 
 
-                    const pageBase=
-                    ((pageNumber-1)/
-                    totalPages)*100;
+    processedPages++;
 
 
-                    const pageShare=
-                    100/totalPages;
+    if(failures.length > 0){
+
+      failedPages++;
+
+      failedDimensions +=
+        failures.length;
 
 
-                    const totalProgress=
-                    pageBase+
-                    (ocrProgress*pageShare);
+      /*
+        Draw red circles.
+      */
+
+      drawRedCircles(
+        context,
+        failures
+      );
 
 
-                    updateProgress(
-                        totalProgress,
-                        "OCR Page "+
-                        pageNumber+
-                        " / "+
-                        totalPages+
-                        " "+
-                        Math.round(
-                            ocrProgress*100
-                        )+
-                        "%"
-                    );
-                }
-
-            }
-        }
-    );
+      const finalImage =
+        canvas.toDataURL("image/png");
 
 
-    /*
-        Free canvas memory.
-    */
+      showFailedPage({
+        fileName:file.name,
+        pageNumber:pageNumber,
+        image:finalImage,
+        failures:failures
+      });
+    }
 
-    canvas.width=1;
-    canvas.height=1;
 
-
-    return result.data.text || "";
+    updateProgress();
+  }
 }
 
 
-/* =====================================================
-   INSPECTION DATA EXTRACTION
-===================================================== */
+/* -----------------------------------------
+   IMAGE PROCESSING
+----------------------------------------- */
 
-function extractInspectionData(
-    text,
-    fileName
-){
+async function processImage(file){
 
-    const cleanText=
-    text
-    .replace(/\r/g," ")
-    .replace(/[ \t]+/g," ")
-    .trim();
+  const imageURL =
+    URL.createObjectURL(file);
+
+  const img =
+    await loadImage(imageURL);
 
 
-    const partMatch=
-    cleanText.match(
-        /(?:Part\s*No|Part\s*Number|Part)\s*[:\-]?\s*([A-Za-z0-9\-\/]+)/i
+  const canvas =
+    document.createElement("canvas");
+
+  const context =
+    canvas.getContext("2d");
+
+
+  const maxWidth = 1800;
+
+  let scale = 1;
+
+  if(img.width > maxWidth){
+
+    scale =
+      maxWidth / img.width;
+  }
+
+
+  canvas.width =
+    Math.floor(img.width * scale);
+
+  canvas.height =
+    Math.floor(img.height * scale);
+
+
+  context.drawImage(
+    img,
+    0,
+    0,
+    canvas.width,
+    canvas.height
+  );
+
+
+  const image =
+    canvas.toDataURL("image/png");
+
+
+  setProgress(
+    getProgress(),
+    `Scanning image: ${file.name}`
+  );
+
+
+  const ocr =
+    await runOCR(image);
+
+
+  const failures =
+    findFailedDimensions(
+      ocr.data
     );
 
 
-    const drawingMatch=
-    cleanText.match(
-        /(?:Drawing\s*No|Drawing\s*Number|DWG)\s*[:\-]?\s*([A-Za-z0-9\-\/]+)/i
+  processedPages++;
+
+
+  if(failures.length > 0){
+
+    failedPages++;
+
+    failedDimensions +=
+      failures.length;
+
+
+    drawRedCircles(
+      context,
+      failures
     );
 
 
-    const dateMatch=
-    cleanText.match(
-        /(?:Date|Inspection\s*Date)\s*[:\-]?\s*(\d{1,4}[\/\-]\d{1,2}[\/\-]\d{1,4})/i
-    );
+    const finalImage =
+      canvas.toDataURL("image/png");
 
 
-    const inspectorMatch=
-    cleanText.match(
-        /(?:Inspector|Inspected\s*By)\s*[:\-]?\s*([A-Za-z .]{2,40})/i
-    );
-
-
-    const dimensions=
-    checkDimensions(cleanText);
-
-
-    let passed=0;
-    let failed=0;
-
-
-    dimensions.forEach(item=>{
-
-        if(item.result==="PASS"){
-            passed++;
-        }
-        else{
-            failed++;
-        }
-
+    showFailedPage({
+      fileName:file.name,
+      pageNumber:1,
+      image:finalImage,
+      failures:failures
     });
+  }
 
 
-    return{
+  URL.revokeObjectURL(imageURL);
 
-        fileName:fileName,
-
-        partNo:
-            partMatch
-            ? partMatch[1].trim()
-            : "Not Found",
-
-        drawingNo:
-            drawingMatch
-            ? drawingMatch[1].trim()
-            : "Not Found",
-
-        date:
-            dateMatch
-            ? dateMatch[1].trim()
-            : "Not Found",
-
-        inspector:
-            inspectorMatch
-            ? inspectorMatch[1].trim()
-            : "Not Found",
-
-        dimensions:dimensions,
-
-        total:dimensions.length,
-
-        passed:passed,
-
-        failed:failed,
-
-        overall:
-            failed===0
-            ? "OK"
-            : "NOT OK",
-
-        rawText:cleanText
-    };
+  updateProgress();
 }
 
 
-/* =====================================================
-   DIMENSION CHECK
-===================================================== */
+/* -----------------------------------------
+   OCR
+----------------------------------------- */
 
-function checkDimensions(text){
+async function runOCR(image){
 
-    const dimensions=[];
+  const result =
+    await Tesseract.recognize(
+      image,
+      "eng",
+      {
+        logger:function(message){
 
+          if(message.status === "recognizing text"){
 
-    const regex=
-    /(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s*(?:±|\+\/-|\+\/−)?\s*(\d+(?:\.\d+)?)/g;
+            const p =
+              Math.round(
+                (message.progress || 0) * 100
+              );
 
-
-    let match;
-
-    let index=1;
-
-
-    while(
-        (match=regex.exec(text))!==null
-    ){
-
-        const nominal=
-        parseFloat(match[1]);
-
-
-        const actual=
-        parseFloat(match[2]);
-
-
-        const tolerance=
-        parseFloat(match[3]);
-
-
-        if(
-            isNaN(nominal) ||
-            isNaN(actual) ||
-            isNaN(tolerance)
-        ){
-            continue;
+            statusBox.textContent =
+              "OCR reading... " + p + "%";
+          }
         }
+      }
+    );
 
-
-        const lower=
-        nominal-tolerance;
-
-
-        const upper=
-        nominal+tolerance;
-
-
-        const pass=
-        actual>=lower &&
-        actual<=upper;
-
-
-        dimensions.push({
-
-            no:index,
-
-            nominal:nominal,
-
-            actual:actual,
-
-            tolerance:tolerance,
-
-            lower:lower,
-
-            upper:upper,
-
-            result:
-                pass
-                ? "PASS"
-                : "FAIL"
-        });
-
-
-        index++;
-    }
-
-
-    return dimensions;
+  return result;
 }
 
 
-/* =====================================================
-   DISPLAY REPORT
-===================================================== */
+/* -----------------------------------------
+   FIND FAILED DIMENSIONS
+----------------------------------------- */
 
-function displayReport(data){
+function findFailedDimensions(data){
 
-    const reportCard=
-    document.createElement("div");
+  const failures = [];
 
+  if(!data || !data.lines){
 
-    reportCard.className=
-    "report-card";
-
-
-    const statusClass=
-    data.overall==="OK"
-    ? "status-ok"
-    : "status-fail";
+    return failures;
+  }
 
 
-    let dimensionsHTML="";
+  /*
+    Each OCR line is checked separately.
+  */
+
+  for(const line of data.lines){
+
+    const words =
+      line.words || [];
 
 
-    if(data.dimensions.length===0){
+    if(words.length < 3){
 
-        dimensionsHTML=`
-
-            <div class="empty">
-
-                No dimension data detected.
-
-            </div>
-
-        `;
-
+      continue;
     }
-    else{
-
-        let rows="";
 
 
-        data.dimensions.forEach(item=>{
+    /*
+      Convert OCR words to numeric values.
+    */
 
-            const resultClass=
-            item.result==="PASS"
-            ? "pass"
-            : "fail";
+    const numericWords = [];
 
 
-            rows+=`
+    for(const word of words){
 
-                <tr>
+      const clean =
+        cleanNumber(word.text);
 
-                    <td>${item.no}</td>
 
-                    <td>${item.nominal}</td>
+      if(clean !== null){
 
-                    <td>${item.actual}</td>
-
-                    <td>
-                        ± ${item.tolerance}
-                    </td>
-
-                    <td>
-                        ${item.lower.toFixed(3)}
-                    </td>
-
-                    <td>
-                        ${item.upper.toFixed(3)}
-                    </td>
-
-                    <td class="${resultClass}">
-                        ${item.result}
-                    </td>
-
-                </tr>
-
-            `;
-
+        numericWords.push({
+          value:clean,
+          bbox:word.bbox,
+          text:word.text
         });
-
-
-        dimensionsHTML=`
-
-            <div class="dimension-section">
-
-                <h4>
-                    Dimension Results
-                </h4>
-
-                <div class="table-wrapper">
-
-                    <table>
-
-                        <thead>
-
-                            <tr>
-
-                                <th>No</th>
-                                <th>Nominal</th>
-                                <th>Actual</th>
-                                <th>Tolerance</th>
-                                <th>Lower</th>
-                                <th>Upper</th>
-                                <th>Result</th>
-
-                            </tr>
-
-                        </thead>
-
-                        <tbody>
-
-                            ${rows}
-
-                        </tbody>
-
-                    </table>
-
-                </div>
-
-            </div>
-
-        `;
-
+      }
     }
 
 
-    let failedHTML="";
+    /*
+      Need at least 3 numbers:
+      NOMINAL ACTUAL TOLERANCE
+    */
+
+    if(numericWords.length < 3){
+
+      continue;
+    }
 
 
-    if(data.failed>0){
+    /*
+      Check groups of 3 numbers.
+    */
 
-        const failedItems=
-        data.dimensions.filter(
-            item=>item.result==="FAIL"
+    for(let i=0;
+        i<=numericWords.length-3;
+        i++){
+
+      const nominal =
+        numericWords[i];
+
+      const actual =
+        numericWords[i+1];
+
+      const tolerance =
+        numericWords[i+2];
+
+
+      /*
+        Ignore obviously large values
+        such as dates / drawing numbers.
+      */
+
+      if(
+        nominal.value > 100000 ||
+        actual.value > 100000 ||
+        tolerance.value > 1000
+      ){
+
+        continue;
+      }
+
+
+      /*
+        Tolerance cannot normally be zero.
+      */
+
+      if(tolerance.value <= 0){
+
+        continue;
+      }
+
+
+      /*
+        Compare actual against nominal.
+      */
+
+      const difference =
+        Math.abs(
+          actual.value - nominal.value
         );
 
 
-        failedHTML=`
+      if(difference > tolerance.value){
 
-            <div class="failed-box">
+        failures.push({
 
-                <h4>
-                    ⚠ Failed Dimensions
-                </h4>
+          nominal:nominal.value,
 
-                ${failedItems.map(item=>`
+          actual:actual.value,
 
-                    <div class="failed-item">
+          tolerance:tolerance.value,
 
-                        Dimension ${item.no} :
+          difference:difference,
 
-                        Nominal =
-                        ${item.nominal},
+          bbox:combineBoxes(
+            nominal.bbox,
+            actual.bbox
+          ),
 
-                        Actual =
-                        ${item.actual},
-
-                        Tolerance =
-                        ±${item.tolerance},
-
-                        Allowed =
-                        ${item.lower.toFixed(3)}
-                        to
-                        ${item.upper.toFixed(3)}
-
-                    </div>
-
-                `).join("")}
-
-            </div>
-
-        `;
-
+          text:
+            `${nominal.text} ${actual.text} ${tolerance.text}`
+        });
+      }
     }
+  }
 
 
-    reportCard.innerHTML=`
+  /*
+    Remove duplicates.
+  */
 
-        <div class="report-header">
-
-            <h3>
-                📄
-                ${escapeHtml(data.fileName)}
-            </h3>
-
-            <div
-                class="report-status ${statusClass}"
-            >
-
-                Overall Result:
-                ${data.overall}
-
-            </div>
-
-        </div>
-
-
-        <div class="info-grid">
-
-            <div class="info-box">
-
-                <div class="info-title">
-                    Part No
-                </div>
-
-                <div class="info-value">
-                    ${escapeHtml(data.partNo)}
-                </div>
-
-            </div>
-
-
-            <div class="info-box">
-
-                <div class="info-title">
-                    Drawing No
-                </div>
-
-                <div class="info-value">
-                    ${escapeHtml(data.drawingNo)}
-                </div>
-
-            </div>
-
-
-            <div class="info-box">
-
-                <div class="info-title">
-                    Inspection Date
-                </div>
-
-                <div class="info-value">
-                    ${escapeHtml(data.date)}
-                </div>
-
-            </div>
-
-
-            <div class="info-box">
-
-                <div class="info-title">
-                    Inspector
-                </div>
-
-                <div class="info-value">
-                    ${escapeHtml(data.inspector)}
-                </div>
-
-            </div>
-
-        </div>
-
-
-        <div class="summary">
-
-            <div class="summary-box">
-
-                <div class="summary-number">
-                    ${data.total}
-                </div>
-
-                <div class="summary-label">
-                    Total
-                </div>
-
-            </div>
-
-
-            <div class="summary-box">
-
-                <div class="summary-number pass">
-                    ${data.passed}
-                </div>
-
-                <div class="summary-label">
-                    Passed
-                </div>
-
-            </div>
-
-
-            <div class="summary-box">
-
-                <div class="summary-number fail">
-                    ${data.failed}
-                </div>
-
-                <div class="summary-label">
-                    Failed
-                </div>
-
-            </div>
-
-        </div>
-
-
-        ${failedHTML}
-
-        ${dimensionsHTML}
-
-
-        <div class="raw-text">
-
-            <details>
-
-                <summary>
-                    Show Raw OCR / PDF Text
-                </summary>
-
-                <br>
-
-                <textarea readonly>
-${escapeHtml(data.rawText)}
-                </textarea>
-
-            </details>
-
-        </div>
-
-    `;
-
-
-    results.appendChild(reportCard);
+  return removeDuplicateFailures(
+    failures
+  );
 }
 
 
-/* =====================================================
-   ERROR REPORT
-===================================================== */
+/* -----------------------------------------
+   NUMBER CLEANING
+----------------------------------------- */
 
-function displayErrorReport(
-    fileName,
-    errorMessage
+function cleanNumber(text){
+
+  if(!text){
+
+    return null;
+  }
+
+
+  let value =
+    String(text)
+      .replace(/,/g,"")
+      .replace(/[^\d.\-+]/g,"");
+
+
+  /*
+    OCR may produce things like:
+    O instead of 0
+  */
+
+  value =
+    value
+      .replace(/^O/i,"0")
+      .replace(/O/gi,"0");
+
+
+  if(
+    !/^[+-]?\d+(?:\.\d+)?$/.test(value)
+  ){
+
+    return null;
+  }
+
+
+  const number =
+    parseFloat(value);
+
+
+  if(!Number.isFinite(number)){
+
+    return null;
+  }
+
+
+  return number;
+}
+
+
+/* -----------------------------------------
+   BOUNDING BOX
+----------------------------------------- */
+
+function combineBoxes(a,b){
+
+  return {
+
+    x0:Math.min(a.x0,b.x0),
+
+    y0:Math.min(a.y0,b.y0),
+
+    x1:Math.max(a.x1,b.x1),
+
+    y1:Math.max(a.y1,b.y1)
+  };
+}
+
+
+/* -----------------------------------------
+   REMOVE DUPLICATES
+----------------------------------------- */
+
+function removeDuplicateFailures(list){
+
+  const output = [];
+
+
+  for(const item of list){
+
+    const duplicate =
+      output.some(existing =>
+
+        Math.abs(
+          existing.bbox.x0 -
+          item.bbox.x0
+        ) < 20 &&
+
+        Math.abs(
+          existing.bbox.y0 -
+          item.bbox.y0
+        ) < 20 &&
+
+        Math.abs(
+          existing.actual -
+          item.actual
+        ) < 0.001
+      );
+
+
+    if(!duplicate){
+
+      output.push(item);
+    }
+  }
+
+
+  return output;
+}
+
+
+/* -----------------------------------------
+   RED CIRCLES
+----------------------------------------- */
+
+function drawRedCircles(
+  context,
+  failures
 ){
 
-    const reportCard=
+  context.save();
+
+
+  /*
+    Red line
+  */
+
+  context.strokeStyle =
+    "#ff0000";
+
+  context.lineWidth =
+    8;
+
+
+  for(const failure of failures){
+
+    const box =
+      failure.bbox;
+
+
+    const width =
+      box.x1 - box.x0;
+
+    const height =
+      box.y1 - box.y0;
+
+
+    /*
+      Circle center
+    */
+
+    const centerX =
+      (box.x0 + box.x1) / 2;
+
+    const centerY =
+      (box.y0 + box.y1) / 2;
+
+
+    /*
+      Make circle large enough
+      to clearly show the failed value.
+    */
+
+    const radius =
+      Math.max(
+        35,
+        Math.max(width,height) * 1.5
+      );
+
+
+    context.beginPath();
+
+    context.arc(
+      centerX,
+      centerY,
+      radius,
+      0,
+      Math.PI * 2
+    );
+
+    context.stroke();
+
+
+    /*
+      Small red marker
+    */
+
+    context.fillStyle =
+      "#ff0000";
+
+    context.beginPath();
+
+    context.arc(
+      centerX,
+      centerY,
+      6,
+      0,
+      Math.PI * 2
+    );
+
+    context.fill();
+  }
+
+
+  context.restore();
+}
+
+
+/* -----------------------------------------
+   SHOW FAILED PAGE
+----------------------------------------- */
+
+function showFailedPage(data){
+
+  const report =
     document.createElement("div");
 
+  report.className =
+    "report failed";
 
-    reportCard.className=
-    "report-card";
+
+  let dimensionsHTML = "";
 
 
-    reportCard.innerHTML=`
+  data.failures.forEach(
+    (failure,index) => {
 
-        <div class="report-header">
+      dimensionsHTML += `
 
-            <h3>
-                📄
-                ${escapeHtml(fileName)}
-            </h3>
+        <div class="dimension">
 
-            <div class="report-status status-fail">
-                ERROR
-            </div>
+          <b>Failed Dimension ${index + 1}</b><br>
+
+          Nominal:
+          ${failure.nominal}<br>
+
+          Actual:
+          <b>${failure.actual}</b><br>
+
+          Tolerance:
+          ±${failure.tolerance}<br>
+
+          Difference:
+          ${failure.difference.toFixed(3)}
 
         </div>
 
-        <div
-            style="
-                padding:15px;
-                color:#dc3545;
-            "
-        >
-
-            ${escapeHtml(errorMessage)}
-
-        </div>
-
-    `;
+      `;
+    }
+  );
 
 
-    results.appendChild(reportCard);
+  report.innerHTML = `
+
+    <div class="reportHeader">
+
+      <span class="failedTitle">
+        🔴 NOT OK REPORT
+      </span>
+
+      <br>
+
+      <span class="small">
+        ${escapeHTML(data.fileName)}
+        — Page ${data.pageNumber}
+      </span>
+
+    </div>
+
+
+    <img
+      class="pageImage"
+      src="${data.image}"
+      alt="Failed inspection report"
+    >
+
+
+    <div class="info">
+
+      <span class="badge badgeFail">
+        NOT OK
+      </span>
+
+      <br>
+
+      Red circles show the detected
+      failed measurement(s).
+
+      ${dimensionsHTML}
+
+    </div>
+
+  `;
+
+
+  results.appendChild(report);
 }
 
 
-/* =====================================================
-   HTML ESCAPE
-===================================================== */
+/* -----------------------------------------
+   LOAD IMAGE
+----------------------------------------- */
 
-function escapeHtml(value){
+function loadImage(url){
 
-    return String(value)
+  return new Promise(
+    (resolve,reject)=>{
 
-        .replace(/&/g,"&amp;")
+      const img =
+        new Image();
 
-        .replace(/</g,"&lt;")
+      img.onload =
+        () => resolve(img);
 
-        .replace(/>/g,"&gt;")
+      img.onerror =
+        reject;
 
-        .replace(/"/g,"&quot;")
-
-        .replace(/'/g,"&#039;");
+      img.src =
+        url;
+    }
+  );
 }
 
 
-/* =====================================================
-   CLEAR
-===================================================== */
+/* -----------------------------------------
+   PROGRESS
+----------------------------------------- */
 
-window.clearAll=function(){
+function getProgress(){
 
-    fileInput.value="";
+  if(totalPages === 0){
 
-    fileList.innerHTML="";
+    return 0;
+  }
 
-    results.innerHTML="";
+  return (
+    processedPages /
+    totalPages
+  ) * 100;
+}
 
-    progress.style.display="none";
 
-    updateProgress(0,"0%");
+function updateProgress(){
 
-};
+  setProgress(
+    getProgress(),
+    `Processed ${processedPages} / ${totalPages} sheets`
+  );
+}
+
+
+/* -----------------------------------------
+   HTML SECURITY
+----------------------------------------- */
+
+function escapeHTML(text){
+
+  return String(text)
+    .replace(/&/g,"&amp;")
+    .replace(/</g,"&lt;")
+    .replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;")
+    .replace(/'/g,"&#039;");
+}
 
 </script>
 
