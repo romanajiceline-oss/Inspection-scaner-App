@@ -1,53 +1,217 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
+
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GTN Scanner Test</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>GTN Inspection Report Scanner</title>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+<style>
+*{
+    box-sizing:border-box;
+}
+
+body{
+    margin:0;
+    padding:20px;
+    background:#f2f4f7;
+    font-family:Arial,sans-serif;
+}
+
+.container{
+    max-width:700px;
+    margin:auto;
+    background:white;
+    padding:20px;
+    border-radius:12px;
+}
+
+h2{
+    text-align:center;
+}
+
+input{
+    width:100%;
+    padding:12px;
+}
+
+button{
+    width:100%;
+    padding:14px;
+    margin-top:12px;
+    border:0;
+    border-radius:8px;
+    font-size:16px;
+    font-weight:bold;
+}
+
+#scanBtn{
+    background:#1976d2;
+    color:white;
+}
+
+#clearBtn{
+    background:#777;
+    color:white;
+}
+
+#status{
+    margin-top:18px;
+    padding:12px;
+    background:#eee;
+    text-align:center;
+    font-weight:bold;
+}
+
+#result{
+    margin-top:15px;
+    padding:15px;
+    background:#fafafa;
+    border:1px solid #ddd;
+    white-space:pre-wrap;
+}
+</style>
 </head>
 
-<body style="font-family:Arial; padding:20px;">
+<body>
 
-<h2>GTN Inspection Scanner</h2>
+<div class="container">
 
-<input type="file" id="fileInput" accept="image/*,.pdf">
+<h2>GTN Inspection Report Scanner</h2>
 
-<br><br>
+<input
+    type="file"
+    id="fileInput"
+    accept="image/jpeg,image/png,image/jpg"
+>
 
-<button id="scanBtn">SCAN REPORTS</button>
+<button id="scanBtn">
+SCAN REPORTS
+</button>
 
-<button id="clearBtn">CLEAR</button>
+<button id="clearBtn">
+CLEAR
+</button>
 
-<br><br>
+<div id="status">
+READY
+</div>
 
-<div id="status">READY</div>
+<div id="result">
+OCR result will appear here.
+</div>
+
+</div>
 
 <script>
 
-document.getElementById("scanBtn").addEventListener("click", function(){
+const fileInput = document.getElementById("fileInput");
+const scanBtn = document.getElementById("scanBtn");
+const clearBtn = document.getElementById("clearBtn");
+const statusBox = document.getElementById("status");
+const resultBox = document.getElementById("result");
 
-    alert("SCAN BUTTON WORKING");
+scanBtn.addEventListener("click", async function(){
 
-    const file = document.getElementById("fileInput").files[0];
+    try{
 
-    if(!file){
-        document.getElementById("status").innerText =
-            "PLEASE SELECT A FILE FIRST";
-        return;
+        const file = fileInput.files[0];
+
+        if(!file){
+
+            statusBox.innerText =
+                "PLEASE SELECT AN IMAGE FIRST";
+
+            alert("Please select JPG or PNG report");
+
+            return;
+        }
+
+        statusBox.innerText = "STARTING OCR...";
+        resultBox.innerText = "";
+
+        scanBtn.disabled = true;
+
+        const result = await Tesseract.recognize(
+            file,
+            "eng",
+            {
+                logger: function(info){
+
+                    if(info.status){
+
+                        let message = info.status;
+
+                        if(info.progress !== undefined){
+
+                            message +=
+                                " " +
+                                Math.round(info.progress * 100) +
+                                "%";
+                        }
+
+                        statusBox.innerText = message;
+                    }
+                }
+            }
+        );
+
+        const text = result.data.text || "";
+
+        statusBox.innerText = "SCAN COMPLETE";
+
+        if(text.trim() === ""){
+
+            resultBox.innerText =
+                "No text detected in this image.";
+
+        }else{
+
+            resultBox.innerText = text;
+        }
+
+    }
+    catch(error){
+
+        console.error(error);
+
+        statusBox.innerText = "SCAN ERROR";
+
+        resultBox.innerText =
+            "OCR could not start.\n\n" +
+            error.message;
     }
 
-    document.getElementById("status").innerText =
-        "FILE SELECTED: " + file.name;
+    finally{
+
+        scanBtn.disabled = false;
+
+    }
+
 });
 
+clearBtn.addEventListener("click", function(){
 
-document.getElementById("clearBtn").addEventListener("click", function(){
+    fileInput.value = "";
 
-    document.getElementById("fileInput").value = "";
+    statusBox.innerText = "READY";
 
-    document.getElementById("status").innerText = "CLEARED";
+    resultBox.innerText =
+        "OCR result will appear here.";
 
-    alert("CLEAR BUTTON WORKING");
+});
+
+fileInput.addEventListener("change", function(){
+
+    if(fileInput.files.length > 0){
+
+        statusBox.innerText =
+            "FILE SELECTED: " +
+            fileInput.files[0].name;
+    }
 
 });
 
