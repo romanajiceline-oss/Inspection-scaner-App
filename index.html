@@ -6,8 +6,6 @@
 
 <title>GTN Inspection Report Scanner</title>
 
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-
 <style>
 *{
     box-sizing:border-box;
@@ -21,12 +19,12 @@ body{
 }
 
 .container{
-    max-width:750px;
+    max-width:700px;
     margin:auto;
     background:white;
     padding:20px;
     border-radius:12px;
-    box-shadow:0 2px 10px rgba(0,0,0,.1);
+    box-shadow:0 2px 10px rgba(0,0,0,0.1);
 }
 
 h2{
@@ -61,7 +59,7 @@ button{
 }
 
 button:disabled{
-    opacity:.5;
+    opacity:0.5;
 }
 
 #status{
@@ -75,12 +73,12 @@ button:disabled{
 
 #result{
     margin-top:20px;
-    text-align:center;
 }
 
 canvas{
     width:100%;
     height:auto;
+    display:block;
     border:1px solid #ccc;
     border-radius:8px;
 }
@@ -115,6 +113,7 @@ canvas{
 
 </div>
 
+
 <script>
 
 const fileInput =
@@ -133,13 +132,30 @@ const resultBox =
     document.getElementById("result");
 
 
-/* ================================
+/* =========================
+   FILE SELECT
+========================= */
+
+fileInput.addEventListener("change",function(){
+
+    if(fileInput.files.length > 0){
+
+        statusBox.innerText =
+            "FILE SELECTED: " +
+            fileInput.files[0].name;
+
+    }
+
+});
+
+
+/* =========================
    LOAD IMAGE
-================================ */
+========================= */
 
 function loadImage(file){
 
-    return new Promise((resolve,reject)=>{
+    return new Promise(function(resolve,reject){
 
         const url =
             URL.createObjectURL(file);
@@ -147,7 +163,7 @@ function loadImage(file){
         const img =
             new Image();
 
-        img.onload = function(){
+        img.onload=function(){
 
             URL.revokeObjectURL(url);
 
@@ -155,22 +171,22 @@ function loadImage(file){
 
         };
 
-        img.onerror = reject;
+        img.onerror=reject;
 
-        img.src = url;
+        img.src=url;
 
     });
 
 }
 
 
-/* ================================
-   FIND BLUE PIXELS
-================================ */
+/* =========================
+   SIMPLE BLUE DETECTION
+========================= */
 
-function findBlueRegions(img){
+function findBlueArea(img){
 
-    const maxWidth = 1400;
+    const maxWidth = 1000;
 
     let scale = 1;
 
@@ -181,293 +197,121 @@ function findBlueRegions(img){
 
     }
 
-    const width =
+    const w =
         Math.round(img.width * scale);
 
-    const height =
+    const h =
         Math.round(img.height * scale);
 
-    const temp =
+    const smallCanvas =
         document.createElement("canvas");
 
-    temp.width = width;
-    temp.height = height;
+    smallCanvas.width=w;
+    smallCanvas.height=h;
 
-    const ctx =
-        temp.getContext("2d");
+    const smallCtx =
+        smallCanvas.getContext("2d");
 
-    ctx.drawImage(
+    smallCtx.drawImage(
         img,
         0,
         0,
-        width,
-        height
+        w,
+        h
     );
 
-    const data =
-        ctx.getImageData(
+    const imageData =
+        smallCtx.getImageData(
             0,
             0,
-            width,
-            height
-        ).data;
-
-    const visited =
-        new Uint8Array(width * height);
-
-    const regions = [];
-
-    function isBlue(x,y){
-
-        const i =
-            (y * width + x) * 4;
-
-        const r = data[i];
-        const g = data[i+1];
-        const b = data[i+2];
-
-        /*
-           Blue ink:
-           blue channel clearly stronger
-           than red channel.
-        */
-
-        return (
-            b > 80 &&
-            b > r * 1.15 &&
-            b > g * 1.02 &&
-            (b-r) > 20
+            w,
+            h
         );
+
+    const data =
+        imageData.data;
+
+
+    let minX=w;
+    let minY=h;
+    let maxX=0;
+    let maxY=0;
+
+    let count=0;
+
+
+    /*
+       Check every 4th pixel.
+       This keeps the scan light.
+    */
+
+    for(let y=0;y<h;y+=4){
+
+        for(let x=0;x<w;x+=4){
+
+            const i =
+                (y*w+x)*4;
+
+            const r=data[i];
+            const g=data[i+1];
+            const b=data[i+2];
+
+
+            /*
+               Detect blue ink.
+            */
+
+            if(
+                b > 90 &&
+                b > r + 20 &&
+                b > g + 5
+            ){
+
+                count++;
+
+                if(x<minX) minX=x;
+                if(y<minY) minY=y;
+                if(x>maxX) maxX=x;
+                if(y>maxY) maxY=y;
+
+            }
+
+        }
 
     }
 
 
     /*
-       Connected-component search
+       If very little blue exists,
+       don't draw a false circle.
     */
 
-    for(let y=0;y<height;y++){
+    if(count < 20){
 
-        for(let x=0;x<width;x++){
-
-            const index =
-                y * width + x;
-
-            if(visited[index]){
-                continue;
-            }
-
-            if(!isBlue(x,y)){
-                continue;
-            }
-
-            const queue = [[x,y]];
-
-            visited[index] = 1;
-
-            let minX=x;
-            let maxX=x;
-            let minY=y;
-            let maxY=y;
-
-            let count=0;
-
-            while(queue.length){
-
-                const [cx,cy] =
-                    queue.pop();
-
-                count++;
-
-                if(cx<minX) minX=cx;
-                if(cx>maxX) maxX=cx;
-                if(cy<minY) minY=cy;
-                if(cy>maxY) maxY=cy;
-
-
-                const neighbors = [
-
-                    [cx+1,cy],
-                    [cx-1,cy],
-                    [cx,cy+1],
-                    [cx,cy-1]
-
-                ];
-
-
-                for(const [nx,ny] of neighbors){
-
-                    if(
-                        nx<0 ||
-                        ny<0 ||
-                        nx>=width ||
-                        ny>=height
-                    ){
-                        continue;
-                    }
-
-                    const ni =
-                        ny * width + nx;
-
-                    if(visited[ni]){
-                        continue;
-                    }
-
-                    if(isBlue(nx,ny)){
-
-                        visited[ni]=1;
-
-                        queue.push([
-                            nx,
-                            ny
-                        ]);
-
-                    }
-
-                }
-
-            }
-
-
-            /*
-               Ignore tiny blue noise.
-            */
-
-            const boxWidth =
-                maxX-minX+1;
-
-            const boxHeight =
-                maxY-minY+1;
-
-            if(
-                count >= 8 &&
-                boxWidth >= 3 &&
-                boxHeight >= 3 &&
-                boxWidth < width*0.3 &&
-                boxHeight < height*0.15
-            ){
-
-                regions.push({
-
-                    x:minX/scale,
-                    y:minY/scale,
-                    w:boxWidth/scale,
-                    h:boxHeight/scale,
-                    pixels:count
-
-                });
-
-            }
-
-        }
+        return null;
 
     }
 
 
-    return regions;
+    return {
+
+        x:minX/scale,
+        y:minY/scale,
+
+        w:(maxX-minX)/scale,
+
+        h:(maxY-minY)/scale
+
+    };
 
 }
 
 
-/* ================================
-   MERGE NEARBY BLUE COMPONENTS
-================================ */
+/* =========================
+   DRAW RESULT
+========================= */
 
-function mergeRegions(regions){
-
-    if(regions.length===0){
-        return [];
-    }
-
-    let result =
-        regions.map(r=>({...r}));
-
-    let changed=true;
-
-    while(changed){
-
-        changed=false;
-
-        outer:
-
-        for(let i=0;i<result.length;i++){
-
-            for(let j=i+1;j<result.length;j++){
-
-                const a=result[i];
-                const b=result[j];
-
-                const ax2=a.x+a.w;
-                const bx2=b.x+b.w;
-
-                const ay2=a.y+a.h;
-                const by2=b.y+b.h;
-
-                const horizontalGap =
-                    Math.max(
-                        0,
-                        Math.max(a.x,b.x) -
-                        Math.min(ax2,bx2)
-                    );
-
-                const verticalGap =
-                    Math.max(
-                        0,
-                        Math.max(a.y,b.y) -
-                        Math.min(ay2,by2)
-                    );
-
-                const close =
-                    horizontalGap < 35 &&
-                    verticalGap < 25;
-
-                if(close){
-
-                    const x =
-                        Math.min(a.x,b.x);
-
-                    const y =
-                        Math.min(a.y,b.y);
-
-                    const x2 =
-                        Math.max(ax2,bx2);
-
-                    const y2 =
-                        Math.max(ay2,by2);
-
-                    result[i]={
-                        x:x,
-                        y:y,
-                        w:x2-x,
-                        h:y2-y,
-                        pixels:
-                            a.pixels+b.pixels
-                    };
-
-                    result.splice(j,1);
-
-                    changed=true;
-
-                    break outer;
-
-                }
-
-            }
-
-        }
-
-    }
-
-    return result;
-
-}
-
-
-/* ================================
-   DRAW RED CIRCLES
-================================ */
-
-function drawResult(img,regions){
+function drawResult(img,blue){
 
     const canvas =
         document.createElement("canvas");
@@ -481,6 +325,11 @@ function drawResult(img,regions){
     const ctx =
         canvas.getContext("2d");
 
+
+    /*
+       Original image
+    */
+
     ctx.drawImage(
         img,
         0,
@@ -491,8 +340,168 @@ function drawResult(img,regions){
 
 
     /*
-       Red circles around detected
-       blue handwriting.
+       Draw red circle only
+       when blue area found.
     */
 
-    ctx.strokeStyle = "red
+    if(blue){
+
+        const padding = 20;
+
+        const x =
+            blue.x-padding;
+
+        const y =
+            blue.y-padding;
+
+        const w =
+            blue.w+padding*2;
+
+        const h =
+            blue.h+padding*2;
+
+
+        ctx.strokeStyle="red";
+
+        ctx.lineWidth=6;
+
+
+        ctx.beginPath();
+
+        ctx.ellipse(
+            x+w/2,
+            y+h/2,
+            Math.max(w/2,30),
+            Math.max(h/2,20),
+            0,
+            0,
+            Math.PI*2
+        );
+
+        ctx.stroke();
+
+    }
+
+
+    resultBox.innerHTML="";
+
+    resultBox.appendChild(canvas);
+
+}
+
+
+/* =========================
+   SCAN
+========================= */
+
+scanBtn.addEventListener("click",async function(){
+
+    const file =
+        fileInput.files[0];
+
+
+    if(!file){
+
+        alert(
+            "Please select JPG or PNG report"
+        );
+
+        statusBox.innerText =
+            "PLEASE SELECT REPORT";
+
+        return;
+
+    }
+
+
+    try{
+
+        scanBtn.disabled=true;
+
+        resultBox.innerHTML="";
+
+        statusBox.innerText =
+            "LOADING REPORT...";
+
+
+        /*
+           Load original photo
+        */
+
+        const img =
+            await loadImage(file);
+
+
+        statusBox.innerText =
+            "ANALYSING BLUE INK...";
+
+
+        /*
+           Simple lightweight detection
+        */
+
+        const blue =
+            findBlueArea(img);
+
+
+        statusBox.innerText =
+            "DRAWING RESULT...";
+
+
+        /*
+           Show image
+        */
+
+        drawResult(
+            img,
+            blue
+        );
+
+
+        if(blue){
+
+            statusBox.innerText =
+                "SCAN COMPLETE - RED CIRCLE ADDED";
+
+        }else{
+
+            statusBox.innerText =
+                "SCAN COMPLETE - NO BLUE AREA FOUND";
+
+        }
+
+
+    }catch(error){
+
+        console.error(error);
+
+        statusBox.innerText =
+            "SCAN ERROR";
+
+    }finally{
+
+        scanBtn.disabled=false;
+
+    }
+
+});
+
+
+/* =========================
+   CLEAR
+========================= */
+
+clearBtn.addEventListener("click",function(){
+
+    fileInput.value="";
+
+    resultBox.innerHTML="";
+
+    statusBox.innerText="READY";
+
+});
+
+</script>
+
+</body>
+</html>
