@@ -1,19 +1,324 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>GTN TEST</title>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0">
+
+<title>GTN Inspection Report Scanner</title>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+<style>
+
+*{
+    box-sizing:border-box;
+}
+
+body{
+    margin:0;
+    padding:15px;
+    background:#f2f4f7;
+    font-family:Arial,sans-serif;
+    color:#222;
+}
+
+.container{
+    max-width:850px;
+    margin:auto;
+    background:white;
+    padding:20px;
+    border-radius:15px;
+    box-shadow:0 3px 15px rgba(0,0,0,.12);
+}
+
+h1{
+    text-align:center;
+    margin:0 0 8px;
+    font-size:24px;
+}
+
+.subtitle{
+    text-align:center;
+    color:#666;
+    margin-bottom:20px;
+}
+
+.filebox{
+    border:2px dashed #888;
+    padding:18px;
+    border-radius:10px;
+    background:#fafafa;
+    margin-bottom:15px;
+}
+
+input[type=file]{
+    width:100%;
+    font-size:16px;
+}
+
+.buttons{
+    display:flex;
+    gap:10px;
+    margin-bottom:15px;
+}
+
+button{
+    flex:1;
+    border:0;
+    border-radius:10px;
+    padding:15px;
+    font-size:16px;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+#scanBtn{
+    background:#1769ff;
+    color:white;
+}
+
+#clearBtn{
+    background:#555;
+    color:white;
+}
+
+button:disabled{
+    opacity:.5;
+}
+
+.status{
+    background:#eef3ff;
+    padding:14px;
+    border-radius:10px;
+    text-align:center;
+    font-weight:bold;
+    margin-bottom:15px;
+    white-space:pre-line;
+}
+
+.files{
+    margin-bottom:15px;
+}
+
+.fileitem{
+    background:#fafafa;
+    border:1px solid #ddd;
+    padding:10px;
+    border-radius:8px;
+    margin-bottom:7px;
+}
+
+.results{
+    margin-top:20px;
+}
+
+.page-result{
+    border:2px solid #ddd;
+    border-radius:12px;
+    padding:12px;
+    margin-bottom:20px;
+    background:#fff;
+}
+
+.page-title{
+    font-weight:bold;
+    margin-bottom:10px;
+}
+
+canvas{
+    width:100%;
+    height:auto;
+    display:block;
+    border-radius:6px;
+}
+
+.problem{
+    color:red;
+    font-weight:bold;
+    margin-bottom:10px;
+}
+
+.noproblem{
+    color:green;
+    font-weight:bold;
+}
+
+.hidden{
+    display:none;
+}
+
+.small{
+    font-size:13px;
+    color:#666;
+}
+
+</style>
+
 </head>
+
+
 <body>
 
-<h1>GTN TEST PAGE</h1>
+<div class="container">
 
-<button onclick="alert('SCAN WORKING')">
-SCAN TEST
+<h1>GTN Inspection Report Scanner</h1>
+
+<div class="subtitle">
+Inspection Report Verification
+</div>
+
+
+<div class="filebox">
+
+<input
+    type="file"
+    id="fileInput"
+    accept="image/jpeg,image/png,application/pdf"
+    multiple>
+
+</div>
+
+
+<div class="buttons">
+
+<button
+    id="scanBtn"
+    type="button">
+SCAN REPORTS
 </button>
 
-<button onclick="alert('CLEAR WORKING')">
-CLEAR TEST
+<button
+    id="clearBtn"
+    type="button">
+CLEAR
 </button>
 
-</body>
-</html>
+</div>
+
+
+<div
+    id="status"
+    class="status">
+
+Please select inspection report file(s).
+
+</div>
+
+
+<div
+    id="fileList"
+    class="files">
+</div>
+
+
+<div
+    id="results"
+    class="results">
+</div>
+
+</div>
+
+
+<script>
+
+/* =====================================================
+   PDF SETUP
+===================================================== */
+
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+
+/* =====================================================
+   ELEMENTS
+===================================================== */
+
+const fileInput =
+document.getElementById("fileInput");
+
+const scanBtn =
+document.getElementById("scanBtn");
+
+const clearBtn =
+document.getElementById("clearBtn");
+
+const statusBox =
+document.getElementById("status");
+
+const fileList =
+document.getElementById("fileList");
+
+const results =
+document.getElementById("results");
+
+
+/* =====================================================
+   FILE SELECT
+===================================================== */
+
+fileInput.addEventListener(
+"change",
+function(){
+
+    fileList.innerHTML = "";
+
+    results.innerHTML = "";
+
+    const files =
+    Array.from(fileInput.files);
+
+    if(files.length === 0){
+
+        statusBox.innerText =
+        "Please select inspection report file(s).";
+
+        return;
+    }
+
+    statusBox.innerText =
+    files.length +
+    " file(s) selected.";
+
+    files.forEach(
+    function(file,index){
+
+        const div =
+        document.createElement("div");
+
+        div.className =
+        "fileitem";
+
+        div.innerHTML =
+        "<b>File " +
+        (index+1) +
+        ":</b> " +
+        escapeHTML(file.name);
+
+        fileList.appendChild(div);
+
+    });
+
+});
+
+
+/* =====================================================
+   CLEAR
+===================================================== */
+
+clearBtn.addEventListener(
+"click",
+function(){
+
+    fileInput.value = "";
+
+    fileList.innerHTML = "";
+
+    results.innerHTML = "";
+
+    statusBox.innerText =
+    "Cleared. Please
