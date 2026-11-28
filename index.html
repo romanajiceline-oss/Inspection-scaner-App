@@ -1,14 +1,128 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Inspection Report Scanner</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inspection Report Scanner</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: #f4f6f8;
+      color: #222;
+    }
+
+    .header {
+      background: #1f4e79;
+      color: white;
+      padding: 18px;
+      text-align: center;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 24px;
+    }
+
+    .container {
+      max-width: 700px;
+      margin: 20px auto;
+      padding: 15px;
+    }
+
+    .card {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+
+    .card h2 {
+      margin-top: 0;
+      font-size: 20px;
+    }
+
+    .upload-box {
+      border: 2px dashed #1f4e79;
+      border-radius: 10px;
+      padding: 25px 15px;
+      text-align: center;
+      background: #f8fbff;
+    }
+
+    input[type="file"] {
+      width: 100%;
+      padding: 12px;
+      margin-top: 12px;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      margin-top: 15px;
+      border: none;
+      border-radius: 8px;
+      background: #1f4e79;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #163a5c;
+    }
+
+    .clear-btn {
+      background: #c62828;
+    }
+
+    .clear-btn:hover {
+      background: #9b1c1c;
+    }
+
+    #fileList {
+      margin-top: 15px;
+    }
+
+    .file-item {
+      background: #f1f3f5;
+      padding: 12px;
+      margin: 8px 0;
+      border-radius: 7px;
+      word-break: break-word;
+    }
+
+    .status {
+      margin-top: 15px;
+      padding: 12px;
+      border-radius: 7px;
+      background: #e8f5e9;
+      color: #2e7d32;
+      display: none;
+    }
+
+    .footer {
+      text-align: center;
+      padding: 20px;
+      color: #777;
+      font-size: 13px;
+    }
+  </style>
 </head>
+
 <body>
 
-<h1>Inspection Report Scanner</h1>
+  <div class="header">
+    <h1>Inspection Report Scanner</h1>
+  </div>
 
-<p>App is ready.</p>
+  <div class="container">
 
-</body>
-</html>
+    <div class="card">
+      <h2>Upload Inspection Reports</h
